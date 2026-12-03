@@ -29,7 +29,7 @@ public class ReferencedListTriplePatterEnhancer extends TriplePatternEnhancer {
     public ReferencedListTriplePatterEnhancer(ListAttribute<?, ?> attribute) {this.attribute = attribute;}
 
     @Override
-    List<String> getTriplePatterns(String subject, String predicate, String object) {
+    List<String> getTriplePatterns(String subject, String predicate, String object, SoqlVariables variables) {
         return List.of(
                 subject + " " + predicate + "/(" + IdentifierTransformer.stringifyIri(attribute.getHasNextPropertyIRI()) + "*/" + IdentifierTransformer.stringifyIri(attribute.getHasContentsPropertyIRI()) + ") " + object + " . ",
                 "FILTER (!isBlank(" + object + ")) "

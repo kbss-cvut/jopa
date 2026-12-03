@@ -27,7 +27,7 @@ class RdfCollectionTriplePatternEnhancer extends TriplePatternEnhancer {
     private static final String LIST_ELEMENT_PATTERN = "/(" + IdentifierTransformer.stringifyIri(RDF.REST) + "*/" + IdentifierTransformer.stringifyIri(RDF.FIRST) + ")* ";
 
     @Override
-    List<String> getTriplePatterns(String subject, String predicate, String object) {
+    List<String> getTriplePatterns(String subject, String predicate, String object, SoqlVariables variables) {
         return List.of(
                 subject + " " + predicate + LIST_ELEMENT_PATTERN + object + " . ",
                 "FILTER (!isBlank(" + object + ")) "
