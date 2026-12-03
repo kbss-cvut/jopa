@@ -38,9 +38,10 @@ class TriplePatternEnhancer {
      * @param subject   Subject position value
      * @param predicate Predicate position value
      * @param object    Object position value
+     * @param variables Allocator of auxiliary SPARQL variables
      * @return Triple patterns
      */
-    List<String> getTriplePatterns(String subject, String predicate, String object) {
+    List<String> getTriplePatterns(String subject, String predicate, String object, SoqlVariables variables) {
         return List.of(subject + " " + predicate + " " + object + " . ");
     }
 

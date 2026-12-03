@@ -22,7 +22,7 @@ import cz.cvut.kbss.jopa.query.parameter.LikePatternTranslator;
 /**
  * SOQL ({@code NOT}) {@code LIKE} operator.
  */
-class LikeOperator implements FilterableExpression {
+class LikeOperator {
 
     private final boolean isNot;
 
@@ -30,7 +30,6 @@ class LikeOperator implements FilterableExpression {
         this.isNot = isNot;
     }
 
-    @Override
     public String toFilterExpression(String parameter, String value) {
         return (isNot ? "!" : "") + "REGEX(" + parameter + ", " + toRegexPattern(value) + ")";
     }

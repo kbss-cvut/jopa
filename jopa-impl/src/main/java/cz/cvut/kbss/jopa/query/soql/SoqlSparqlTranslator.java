@@ -1,26 +1,43 @@
+/*
+ * JOPA
+ * Copyright (C) 2026 Czech Technical University in Prague
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3.0 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library.
+ */
 package cz.cvut.kbss.jopa.query.soql;
 
-import cz.cvut.kbss.jopa.model.metamodel.FieldSpecification;
 import cz.cvut.kbss.jopa.query.QueryType;
+import cz.cvut.kbss.jopa.query.soql.SoqlQueryModel.Restriction;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * Renders a resolved {@link SoqlQueryModel} as a SPARQL query string.
+ */
 final class SoqlSparqlTranslator {
 
     private final SoqlQueryModel query;
-    private final Map<FieldSpecification<?, ?>, TriplePatternEnhancer> triplePatternEnhancers = new HashMap<>();
 
     SoqlSparqlTranslator(SoqlQueryModel query) {
         this.query = query;
     }
 
-    //Methods to build new Query
     String translate() {
         final StringBuilder result = new StringBuilder(query.type().getKeyword());
         if (query.type() == QueryType.SELECT) {
@@ -28,18 +45,11 @@ final class SoqlSparqlTranslator {
         }
         query.defaultGraphs().forEach(iri -> result.append(" FROM ").append(iri));
         query.namedGraphs().forEach(iri -> result.append(" FROM NAMED ").append(iri));
-        final Set<String> requiredPatterns = new LinkedHashSet<>();
-        query.requiredAttributes().forEach(attribute -> requiredPatterns.addAll(triples(attribute)));
-        result.append(" WHERE { ").append(String.join("", requiredPatterns));
-        result.append(render(query.condition(), requiredPatterns, false)).append('}');
-        if (!query.grouping().isEmpty()) {
-            result.append(" GROUP BY");
-            query.grouping().forEach(group -> result.append(' ').append(group.getGroupByPart(query.rootVariable())));
-        }
-        if (!query.ordering().isEmpty()) {
-            result.append(" ORDER BY");
-            query.ordering().forEach(order -> result.append(' ').append(order.getOrderByPart(query.rootVariable())));
-        }
+        result.append(" WHERE { ").append(String.join("", query.requiredPatterns()))
+              .append(renderGroup(query.condition(), new HashSet<>(query.requiredPatterns()), false))
+              .append('}');
+        appendModifier(result, " GROUP BY", query.grouping());
+        appendModifier(result, " ORDER BY", query.ordering());
         return result.toString();
     }
 
@@ -60,84 +70,56 @@ final class SoqlSparqlTranslator {
         result.append(query.selectedVariable()).append(") AS ").append(aggregate.resultVariable()).append(')');
     }
 
-    private String render(SoqlCondition condition, Set<String> inheritedPatterns, boolean unionBranch) {
-        return switch (condition) {
-            case SoqlCondition.Disjunction disjunction -> disjunction.children().stream()
-                                                                     .map(child -> "{ " + render(child, inheritedPatterns, true) + "} ")
-                                                                     .collect(Collectors.joining("UNION "));
-            case SoqlCondition.Conjunction conjunction ->
-                    renderConjunction(conjunction.children(), inheritedPatterns, unionBranch);
-            case SoqlCondition.Predicate predicate ->
-                    renderConjunction(List.of(predicate), inheritedPatterns, unionBranch);
-            case SoqlCondition.Negation negation when negation.child() instanceof SoqlCondition.Predicate ->
-                    renderConjunction(List.of(negation), inheritedPatterns, unionBranch);
-            case SoqlCondition.Negation negation -> "FILTER NOT EXISTS { " +
-                    render(negation.child(), inheritedPatterns, false) + "} ";
-        };
+    private static void appendModifier(StringBuilder result, String keyword, List<String> terms) {
+        if (!terms.isEmpty()) {
+            result.append(keyword);
+            terms.forEach(term -> result.append(' ').append(term).append(' '));
+        }
     }
 
-    private String renderConjunction(List<SoqlCondition> children, Set<String> inheritedPatterns, boolean unionBranch) {
-        final List<SoqlCondition> conditions = new ArrayList<>();
-        children.forEach(child -> flattenConjunction(child, conditions));
-        final StringBuilder result = new StringBuilder();
-        final Set<String> localPatterns = new LinkedHashSet<>();
-        final List<SoqlAttribute> filters = new ArrayList<>();
-        final List<SoqlAttribute> negated = new ArrayList<>();
-        for (SoqlCondition condition : conditions) {
-            switch (condition) {
-                case SoqlCondition.Predicate predicate -> {
-                    final SoqlAttribute attribute = predicate.attribute();
-                    for (String triple : triples(attribute)) {
-                        if (!inheritedPatterns.contains(triple) && localPatterns.add(triple)) {
-                            result.append(triple);
+    /**
+     * Renders the content of a group graph pattern.
+     *
+     * @param condition   Condition to render
+     * @param inherited   Patterns already bound by enclosing groups, they are not repeated
+     * @param unionBranch Whether the group is a branch of a UNION
+     */
+    private String renderGroup(SoqlCondition<Restriction> condition, Set<String> inherited, boolean unionBranch) {
+        final List<SoqlCondition<Restriction>> members =
+                condition instanceof SoqlCondition.Conjunction<Restriction>(var children) ? children : List.of(condition);
+        final StringBuilder body = new StringBuilder();
+        final Set<String> local = new LinkedHashSet<>();
+        final List<String> filters = new ArrayList<>();
+        final StringBuilder negations = new StringBuilder();
+        boolean hasNestedGroups = false;
+        for (SoqlCondition<Restriction> member : members) {
+            switch (member) {
+                case SoqlCondition.Predicate<Restriction>(var restriction) -> {
+                    for (String pattern : restriction.patterns()) {
+                        if (!inherited.contains(pattern) && local.add(pattern)) {
+                            body.append(pattern);
                         }
                     }
-                    if (attribute.requiresFilter()) {
-                        filters.add(attribute);
-                    }
+                    filters.addAll(restriction.filters());
                 }
-                case SoqlCondition.Negation negation when negation.child() instanceof SoqlCondition.Predicate(
-                        SoqlAttribute attribute
-                ) -> negated.add(attribute);
-                default -> {
-                    final Set<String> visiblePatterns = new LinkedHashSet<>(inheritedPatterns);
-                    visiblePatterns.addAll(localPatterns);
-                    result.append(render(condition, visiblePatterns, unionBranch));
+                case SoqlCondition.Disjunction<Restriction>(var branches) -> {
+                    final Set<String> visible = new HashSet<>(inherited);
+                    visible.addAll(local);
+                    body.append(branches.stream().map(b -> "{ " + renderGroup(b, visible, true) + "} ")
+                                        .collect(Collectors.joining("UNION ")));
+                    hasNestedGroups = true;
                 }
+                case SoqlCondition.Negation<Restriction>(var negated) ->
+                        negations.append("FILTER NOT EXISTS { ").append(renderGroup(negated, Set.of(), false))
+                                 .append("} ");
+                case SoqlCondition.Conjunction<Restriction> nested ->
+                        throw new IllegalStateException("Unexpected nested conjunction " + nested);
             }
         }
-        if (unionBranch && localPatterns.isEmpty() && !negated.isEmpty()) {
-            result.append(String.join("", inheritedPatterns));
-        }
-        result.append(renderFilters(filters));
-        if (!negated.isEmpty()) {
-            result.append("FILTER NOT EXISTS { ");
-            negated.forEach(attribute -> triples(attribute).forEach(result::append));
-            result.append(renderFilters(negated.stream().filter(SoqlAttribute::requiresFilter).toList()));
-            result.append("} ");
-        }
-        return result.toString();
-    }
-
-    private static void flattenConjunction(SoqlCondition condition, List<SoqlCondition> result) {
-        if (condition instanceof SoqlCondition.Conjunction(List<SoqlCondition> children)) {
-            children.forEach(child -> flattenConjunction(child, result));
-        } else {
-            result.add(condition);
-        }
-    }
-
-    private String renderFilters(List<SoqlAttribute> attributes) {
-        if (attributes.isEmpty()) {
-            return "";
-        }
-        return "FILTER (" + attributes.stream()
-                                      .flatMap(attribute -> attribute.getFilterExpressions(query.rootVariable())
-                                                                     .stream())
-                                      .collect(Collectors.joining(" && ")) + ") ";
-    }
-
-    private List<String> triples(SoqlAttribute attribute) {
-        return attribute.getBasicGraphPattern(query.rootVariable(), query.rootIdentificationVariable(), triplePatternEnhancers);
+        // A UNION branch is evaluated independently, so filters need the root entity to be bound in the branch itself
+        final boolean needsBinding = unionBranch && local.isEmpty() && !hasNestedGroups &&
+                (!filters.isEmpty() || !negations.isEmpty());
+        return (needsBinding ? String.join("", query.requiredPatterns()) : "") + body +
+                (filters.isEmpty() ? "" : "FILTER (" + String.join(" && ", filters) + ") ") + negations;
     }
 }

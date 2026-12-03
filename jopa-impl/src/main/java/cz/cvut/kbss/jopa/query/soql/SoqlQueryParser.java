@@ -24,8 +24,6 @@ import cz.cvut.kbss.jopa.query.QueryParser;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
-import org.antlr.v4.runtime.tree.ParseTree;
-import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -49,16 +47,12 @@ public class SoqlQueryParser implements QueryParser {
         final CommonTokenStream tokens = new CommonTokenStream(lexer);
         SoqlParser parser = new SoqlParser(tokens);
 
-        final ParseTree tree = parser.querySentence();
-        final SoqlQueryListener listener = new SoqlQueryListener(this.metamodel);
-
-        final ParseTreeWalker walker = new ParseTreeWalker();
-        walker.walk(listener, tree);
-
-        final String sparql = new SoqlSparqlTranslator(listener.getQueryModel()).translate();
+        final SoqlQuery syntax = new SoqlAstBuilder().build(parser.querySentence());
+        final SoqlQueryModel model = new SoqlQueryResolver(metamodel).resolve(syntax);
+        final String sparql = new SoqlSparqlTranslator(model).translate();
         LOG.trace("Translated SOQL query '{}' to SPARQL '{}'.", query, sparql);
         final QueryHolder result = sparqlParser.parseQuery(sparql);
-        for (String patternVar: listener.getLikePatternParameterNames()) {
+        for (String patternVar: model.likePatternParameters()) {
             if (result.hasParameter(patternVar)) {
                 ((QueryParameter<?>) result.getParameter(patternVar)).markAsLikePattern();
             }

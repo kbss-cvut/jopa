@@ -228,6 +228,26 @@ public abstract class SoqlRunner extends BaseQueryRunner {
     }
 
     @Test
+    public void testMultipleNegationsAreEvaluatedIndependently() {
+        // NOT int > :first AND NOT int > :second must mean (int <= first AND int <= second),
+        // i.e. two independent FILTER NOT EXISTS, not NOT(int > first AND int > second).
+        final int first = 2;
+        final int second = 8;
+        final List<OWLClassT> expected = QueryTestEnvironment.getData(OWLClassT.class).stream()
+                                                             .filter(t -> t.getIntAttribute() <= first &&
+                                                                     t.getIntAttribute() <= second)
+                                                             .toList();
+        final List<OWLClassT> result = getEntityManager().createQuery(
+                                                                 "SELECT t FROM OWLClassT t WHERE NOT t.intAttribute > :first AND NOT t.intAttribute > :second",
+                                                                 OWLClassT.class)
+                                                         .setParameter("first", first)
+                                                         .setParameter("second", second)
+                                                         .getResultList();
+        assertEquals(expected.size(), result.size());
+        assertThat(result, containsSameEntities(expected));
+    }
+
+    @Test
     public void testJoinAndNestedPathNegationReturnCompleteResultSet() {
         final List<OWLClassT> instances = QueryTestEnvironment.getData(OWLClassT.class);
         final OWLClassA excluded = instances.getFirst().getOwlClassA();
