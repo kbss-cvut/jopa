@@ -191,6 +191,29 @@ public abstract class SoqlRunner extends BaseQueryRunner {
     }
 
     @Test
+    public void testParenthesesOverrideDefaultBooleanPrecedence() {
+        // (int > :a OR int > :b) AND int > :c resolves to int > :c (c > a, b),
+        // which differs from the default grouping int > :a OR (int > :b AND int > :c) == int > :a.
+        final int a = 5;
+        final int b = 2;
+        final int c = 7;
+        final List<OWLClassT> expected = QueryTestEnvironment.getData(OWLClassT.class).stream()
+                                                             .filter(t -> (t.getIntAttribute() > a ||
+                                                                     t.getIntAttribute() > b) &&
+                                                                     t.getIntAttribute() > c)
+                                                             .toList();
+        final List<OWLClassT> result = getEntityManager().createQuery(
+                                                                 "SELECT DISTINCT t FROM OWLClassT t WHERE (t.intAttribute > :a OR t.intAttribute > :b) AND t.intAttribute > :c",
+                                                                 OWLClassT.class)
+                                                         .setParameter("a", a)
+                                                         .setParameter("b", b)
+                                                         .setParameter("c", c)
+                                                         .getResultList();
+        assertEquals(expected.size(), result.size());
+        assertThat(result, containsSameEntities(expected));
+    }
+
+    @Test
     public void testRepeatedPathRangeAndNestedPathWithOrdering() {
         final List<OWLClassT> instances = QueryTestEnvironment.getData(OWLClassT.class);
         final OWLClassA sample = instances.get(2).getOwlClassA();

@@ -47,7 +47,12 @@ conditionalTerm
    ;
 
 conditionalFactor
-   : (NOT)? simpleConditionalExpression
+   : (NOT)? conditionalPrimary
+   ;
+
+conditionalPrimary
+   : simpleConditionalExpression
+   | '(' conditionalExpression ')'
    ;
 
 simpleConditionalExpression

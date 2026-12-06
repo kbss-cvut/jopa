@@ -507,6 +507,50 @@ public class SoqlQueryParserTest {
     }
 
     @Test
+    public void testParseFindByConjunctionWithParenthesizedDisjunction() {
+        final String soqlQuery =
+                "SELECT p FROM Person p WHERE p.username = :username AND (p.gender = :gender OR p.age > :age)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . ?x " + strUri(Vocabulary.p_p_username) + " ?username . { ?x <" + Vocabulary.p_p_gender + "> ?gender . } UNION { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByParenthesizedDisjunctionConjoinedWithPredicate() {
+        final String soqlQuery =
+                "SELECT p FROM Person p WHERE (p.username = :username OR p.gender = :gender) AND p.age > :age";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } UNION { ?x <" + Vocabulary.p_p_gender + "> ?gender . } ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByNegatedParenthesizedDisjunction() {
+        final String soqlQuery =
+                "SELECT p FROM Person p WHERE NOT (p.username = :username OR p.gender = :gender)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } UNION { ?x <" + Vocabulary.p_p_gender + "> ?gender . } } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByRedundantParenthesesAroundSinglePredicate() {
+        final String soqlQuery = "SELECT p FROM Person p WHERE ((p.username = :username))";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . ?x " + strUri(Vocabulary.p_p_username) + " ?username . }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByParenthesizedDisjunctionsOnBothSidesOfConjunction() {
+        final String soqlQuery =
+                "SELECT p FROM Person p WHERE (p.username = :username OR p.gender = :gender) AND (p.age > :age OR p.username = :username2)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } UNION { ?x <" + Vocabulary.p_p_gender + "> ?gender . } { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } UNION { ?x " + strUri(Vocabulary.p_p_username) + " ?username2 . } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
     public void testParseFindByMultipleOrOrQuery() {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE p.username = :username OR p.gender = :gender OR p.age > :age";

@@ -97,8 +97,15 @@ final class SoqlAstBuilder {
     }
 
     private SoqlCondition<SoqlPredicate> factor(SoqlParser.ConditionalFactorContext ctx) {
-        final SoqlCondition<SoqlPredicate> condition = predicate(required(ctx.simpleConditionalExpression(), ctx));
+        final SoqlCondition<SoqlPredicate> condition = primary(required(ctx.conditionalPrimary(), ctx));
         return ctx.NOT() != null ? SoqlCondition.not(condition) : condition;
+    }
+
+    private SoqlCondition<SoqlPredicate> primary(SoqlParser.ConditionalPrimaryContext ctx) {
+        if (ctx.conditionalExpression() != null) {
+            return condition(ctx.conditionalExpression());
+        }
+        return predicate(required(ctx.simpleConditionalExpression(), ctx));
     }
 
     private SoqlCondition<SoqlPredicate> predicate(SoqlParser.SimpleConditionalExpressionContext ctx) {
