@@ -325,6 +325,122 @@ public class CriteriaQueryTranslateQueryTest {
     }
 
     @Nested
+    class GraphPredicateTranslateTests {
+
+        @Test
+        void translateQuerySupportsGraphWithIri() {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(cb.graph(URI.create("http://example.org/graph"),
+                    cb.equal(root.getAttr("stringAttribute"), "value")));
+
+            final String expectedSoqlQuery = "SELECT owlclassa FROM OWLClassA owlclassa " +
+                    "WHERE GRAPH <http://example.org/graph> (owlclassa.stringAttribute = :generatedName0)";
+            assertEquals(expectedSoqlQuery, query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQuerySupportsGraphWithParameter() {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(cb.graph(cb.parameter(URI.class, "g"),
+                    cb.equal(root.getAttr("stringAttribute"), "value")));
+
+            final String expectedSoqlQuery = "SELECT owlclassa FROM OWLClassA owlclassa " +
+                    "WHERE GRAPH :g (owlclassa.stringAttribute = :generatedName0)";
+            assertEquals(expectedSoqlQuery, query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQuerySupportsGraphWithMultipleRestrictionsCombinedByConjunction() {
+            CriteriaQueryImpl<OWLClassM> query = cb.createQuery(OWLClassM.class);
+            Root<OWLClassM> root = query.from(OWLClassM.class);
+            query.select(root).where(cb.graph(cb.parameter(URI.class, "g"),
+                    cb.equal(root.getAttr("booleanAttribute"), true),
+                    cb.greaterThan(root.getAttr("intAttribute"), 1)));
+
+            final String expectedSoqlQuery = "SELECT owlclassm FROM OWLClassM owlclassm " +
+                    "WHERE GRAPH :g (owlclassm.booleanAttribute = :generatedName0 AND owlclassm.intAttribute > :generatedName1)";
+            assertEquals(expectedSoqlQuery, query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQuerySupportsGraphWithDisjunction() {
+            CriteriaQueryImpl<OWLClassM> query = cb.createQuery(OWLClassM.class);
+            Root<OWLClassM> root = query.from(OWLClassM.class);
+            query.select(root).where(cb.graph(cb.parameter(URI.class, "g"),
+                    cb.or(cb.equal(root.getAttr("booleanAttribute"), true),
+                            cb.greaterThan(root.getAttr("intAttribute"), 1))));
+
+            final String expectedSoqlQuery = "SELECT owlclassm FROM OWLClassM owlclassm " +
+                    "WHERE GRAPH :g (owlclassm.booleanAttribute = :generatedName0 OR owlclassm.intAttribute > :generatedName1)";
+            assertEquals(expectedSoqlQuery, query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQuerySupportsGraphCombinedWithOtherRestrictions() {
+            CriteriaQueryImpl<OWLClassM> query = cb.createQuery(OWLClassM.class);
+            Root<OWLClassM> root = query.from(OWLClassM.class);
+            query.select(root).where(cb.equal(root.getAttr("booleanAttribute"), true),
+                    cb.graph(cb.parameter(URI.class, "g"), cb.greaterThan(root.getAttr("intAttribute"), 1)));
+
+            final String expectedSoqlQuery = "SELECT owlclassm FROM OWLClassM owlclassm " +
+                    "WHERE owlclassm.booleanAttribute = :generatedName0 AND GRAPH :g (owlclassm.intAttribute > :generatedName1)";
+            assertEquals(expectedSoqlQuery, query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQuerySupportsNestedGraphs() {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(cb.graph(cb.parameter(URI.class, "g"),
+                    cb.graph(cb.parameter(URI.class, "g2"), cb.equal(root.getAttr("stringAttribute"), "value"))));
+
+            final String expectedSoqlQuery = "SELECT owlclassa FROM OWLClassA owlclassa " +
+                    "WHERE GRAPH :g (GRAPH :g2 (owlclassa.stringAttribute = :generatedName0))";
+            assertEquals(expectedSoqlQuery, query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQueryNegatesGraphPatternAsWholeWithoutNegatingNestedRestrictions() {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(cb.not(cb.graph(cb.parameter(URI.class, "g"),
+                    cb.equal(root.getAttr("stringAttribute"), "value"))));
+
+            final String expectedSoqlQuery = "SELECT owlclassa FROM OWLClassA owlclassa " +
+                    "WHERE NOT GRAPH :g (owlclassa.stringAttribute = :generatedName0)";
+            assertEquals(expectedSoqlQuery, query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQueryNegatesGraphPatternInsideNegatedCompoundPredicate() {
+            CriteriaQueryImpl<OWLClassM> query = cb.createQuery(OWLClassM.class);
+            Root<OWLClassM> root = query.from(OWLClassM.class);
+            query.select(root).where(cb.not(cb.and(cb.equal(root.getAttr("booleanAttribute"), true),
+                    cb.graph(cb.parameter(URI.class, "g"), cb.greaterThan(root.getAttr("intAttribute"), 1)))));
+
+            final String expectedSoqlQuery = "SELECT owlclassm FROM OWLClassM owlclassm " +
+                    "WHERE owlclassm.booleanAttribute <> :generatedName0 OR NOT GRAPH :g (owlclassm.intAttribute > :generatedName1)";
+            assertEquals(expectedSoqlQuery, query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void graphThrowsIllegalArgumentExceptionForInvalidGraphIriType() {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            assertThrows(IllegalArgumentException.class,
+                    () -> cb.graph(578, cb.equal(root.getAttr("stringAttribute"), "value")));
+        }
+
+        @Test
+        void graphThrowsIllegalArgumentExceptionWhenNoRestrictionsAreSpecified() {
+            assertThrows(IllegalArgumentException.class, () -> cb.graph(URI.create("http://example.org/graph")));
+            assertThrows(IllegalArgumentException.class, () -> cb.graph(cb.parameter(URI.class, "g")));
+        }
+    }
+
+    @Nested
     class StringBasedPropertyQueryTests {
         @Test
         public void testTranslateQuerySelectProperty() {

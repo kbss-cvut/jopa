@@ -671,4 +671,34 @@ public abstract class CriteriaRunner extends BaseQueryRunner {
             dataAccessor.clear(Set.of(context), getEntityManager());
         }
     }
+
+    @Test
+    public void testSupportGraphToRestrictPatternToNamedGraph() throws Exception {
+        final URI subject = Generators.generateUri();
+        final URI graph = Generators.generateUri();
+        final String graphValue = "named-graph-only-value";
+        persistTestData(Set.of(
+                new Quad(subject, URI.create(RDF.TYPE), URI.create(Vocabulary.C_OWL_CLASS_A), graph),
+                new Quad(subject, URI.create(Vocabulary.P_A_STRING_ATTRIBUTE), graphValue, "en", graph)
+        ), getEntityManager());
+
+        try {
+            CriteriaBuilder cb = getEntityManager().getCriteriaBuilder();
+            CriteriaQuery<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(cb.graph(cb.parameter(URI.class, "graph"),
+                    cb.equal(root.getAttr(OWLClassA_.stringAttribute), graphValue, "en")));
+            final List<OWLClassA> result = getEntityManager().createQuery(query).setParameter("graph", graph)
+                                                             .getResultList();
+            assertEquals(1, result.size());
+            assertEquals(subject, result.getFirst().getUri());
+
+            final List<OWLClassA> otherGraphResult = getEntityManager().createQuery(query)
+                                                                       .setParameter("graph", Generators.generateUri())
+                                                                       .getResultList();
+            assertTrue(otherGraphResult.isEmpty());
+        } finally {
+            dataAccessor.clear(Set.of(graph), getEntityManager());
+        }
+    }
 }
