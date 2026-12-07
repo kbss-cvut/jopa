@@ -112,6 +112,11 @@ final class SoqlSparqlTranslator {
                 case SoqlCondition.Negation<Restriction>(var negated) ->
                         negations.append("FILTER NOT EXISTS { ").append(renderGroup(negated, Set.of(), false))
                                  .append("} ");
+                case SoqlCondition.Graph<Restriction>(var target, var scope) -> {
+                    body.append("GRAPH ").append(target).append(" { ").append(renderGroup(scope, Set.of(), false))
+                        .append("} ");
+                    hasNestedGroups = true;
+                }
                 case SoqlCondition.Conjunction<Restriction> nested ->
                         throw new IllegalStateException("Unexpected nested conjunction " + nested);
             }

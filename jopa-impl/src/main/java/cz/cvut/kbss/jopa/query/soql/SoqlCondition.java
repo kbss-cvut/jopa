@@ -60,6 +60,19 @@ sealed interface SoqlCondition<P> {
         }
     }
 
+    /**
+     * A condition whose body is matched against a specific RDF graph.
+     *
+     * @param target SPARQL graph term, i.e., an IRI or a variable
+     * @param body   Condition matched within the graph
+     */
+    record Graph<P>(String target, SoqlCondition<P> body) implements SoqlCondition<P> {
+        public Graph {
+            Objects.requireNonNull(target);
+            Objects.requireNonNull(body);
+        }
+    }
+
     static <P> SoqlCondition<P> predicate(P value) {
         return new Predicate<>(value);
     }
@@ -104,6 +117,7 @@ sealed interface SoqlCondition<P> {
             case Conjunction<P>(var children) -> and(children.stream().map(c -> c.map(mapper)).toList());
             case Disjunction<P>(var children) -> or(children.stream().map(c -> c.map(mapper)).toList());
             case Negation<P>(var child) -> not(child.map(mapper));
+            case Graph<P>(var target, var body) -> new Graph<>(target, body.map(mapper));
         };
     }
 
@@ -116,6 +130,7 @@ sealed interface SoqlCondition<P> {
             case Conjunction<P>(var children) -> children.stream().flatMap(SoqlCondition::predicates);
             case Disjunction<P>(var children) -> children.stream().flatMap(SoqlCondition::predicates);
             case Negation<P>(var child) -> child.predicates();
+            case Graph<P>(var ignored, var body) -> body.predicates();
         };
     }
 }

@@ -102,10 +102,19 @@ final class SoqlAstBuilder {
     }
 
     private SoqlCondition<SoqlPredicate> primary(SoqlParser.ConditionalPrimaryContext ctx) {
+        if (ctx.graphExpression() != null) {
+            return graph(ctx.graphExpression());
+        }
         if (ctx.conditionalExpression() != null) {
             return condition(ctx.conditionalExpression());
         }
         return predicate(required(ctx.simpleConditionalExpression(), ctx));
+    }
+
+    private SoqlCondition<SoqlPredicate> graph(SoqlParser.GraphExpressionContext ctx) {
+        final String target = ctx.iri() != null ? ctx.iri().getText() :
+                              SoqlVariables.parameter(parameterName(required(ctx.inputParameter(), ctx)));
+        return new SoqlCondition.Graph<>(target, condition(required(ctx.conditionalExpression(), ctx)));
     }
 
     private SoqlCondition<SoqlPredicate> predicate(SoqlParser.SimpleConditionalExpressionContext ctx) {
