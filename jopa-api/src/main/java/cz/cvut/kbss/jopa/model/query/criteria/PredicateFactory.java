@@ -297,6 +297,27 @@ public interface PredicateFactory {
     <T> In<T> notIn(Expression<? extends T> expression);
 
     /**
+     * Create a predicate restricting the evaluation of the specified restrictions to the graph with the specified.
+     *
+     * @param iri          graph IRI
+     * @param restrictions one or more restrictions to evaluate in the graph
+     * @return graph predicate
+     * @throws IllegalArgumentException If the specified IRI is not a valid identifier or no restrictions are specified
+     */
+    Predicate graph(Object iri, Predicate... restrictions);
+
+    /**
+     * Create a predicate restricting the evaluation of the specified restrictions to the graph identified by the
+     * specified parameter.
+     *
+     * @param iri          parameter identifying the graph
+     * @param restrictions one or more restrictions to evaluate in the graph
+     * @return graph predicate
+     * @throws IllegalArgumentException If no restrictions are specified
+     */
+    <X> Predicate graph(ParameterExpression<X> iri, Predicate... restrictions);
+
+    /**
      * Interface used to build in predicates.
      *
      * @param <T>

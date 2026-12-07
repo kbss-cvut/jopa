@@ -98,6 +98,11 @@ public class SoqlConstants {
     public static final String DESC = "DESC";
 
     /**
+     * {@code GRAPH} keyword.
+     */
+    public static final String GRAPH = "GRAPH";
+
+    /**
      * SPARQL shortcut for {@code rdf:type} - {@code a}.
      */
     public static final String RDF_TYPE = "a";
