@@ -214,6 +214,34 @@ public abstract class SoqlRunner extends BaseQueryRunner {
     }
 
     @Test
+    public void testFindByAttributeMatchedInNamedGraph() throws Exception {
+        // A fresh instance whose type is in the default graph but whose attribute lives only in the named graph
+        final URI subject = Generators.generateUri();
+        final URI graph = Generators.generateUri();
+        final String graphValue = "named-graph-only-value";
+        persistTestData(Set.of(
+                new Quad(subject, URI.create(RDF.TYPE), URI.create(Vocabulary.C_OWL_CLASS_A)),
+                new Quad(subject, URI.create(Vocabulary.P_A_STRING_ATTRIBUTE), graphValue, "en", graph)
+        ), getEntityManager());
+
+        final List<OWLClassA> result = getEntityManager().createQuery(
+                                                                 "SELECT a FROM OWLClassA a WHERE GRAPH <" + graph + "> (a.stringAttribute = :value)",
+                                                                 OWLClassA.class)
+                                                         .setParameter("value", graphValue, "en")
+                                                         .getResultList();
+        assertEquals(1, result.size());
+        assertEquals(subject, result.getFirst().getUri());
+
+        // The value is only present in the named graph, so targeting a different graph yields nothing
+        final List<OWLClassA> otherGraphResult = getEntityManager().createQuery(
+                                                                           "SELECT a FROM OWLClassA a WHERE GRAPH <" + Generators.generateUri() + "> (a.stringAttribute = :value)",
+                                                                           OWLClassA.class)
+                                                                   .setParameter("value", graphValue, "en")
+                                                                   .getResultList();
+        assertTrue(otherGraphResult.isEmpty());
+    }
+
+    @Test
     public void testRepeatedPathRangeAndNestedPathWithOrdering() {
         final List<OWLClassT> instances = QueryTestEnvironment.getData(OWLClassT.class);
         final OWLClassA sample = instances.get(2).getOwlClassA();

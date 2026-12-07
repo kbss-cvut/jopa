@@ -53,6 +53,11 @@ conditionalFactor
 conditionalPrimary
    : simpleConditionalExpression
    | '(' conditionalExpression ')'
+   | graphExpression
+   ;
+
+graphExpression
+   : GRAPH (iri | inputParameter) '(' conditionalExpression ')'
    ;
 
 simpleConditionalExpression
@@ -189,6 +194,8 @@ OF: 'OF' ;
 ORDER: 'ORDER' ;
 
 GROUP: 'GROUP' ;
+
+GRAPH: 'GRAPH' ;
 
 ASC: 'ASC' ;
 

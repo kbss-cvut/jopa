@@ -507,6 +507,76 @@ public class SoqlQueryParserTest {
     }
 
     @Test
+    public void testParseFindByGraphWithParameterTarget() {
+        final String soqlQuery = "SELECT p FROM Person p WHERE GRAPH :g (p.username = :username)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . GRAPH ?g { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } }";
+        final QueryHolder holder = sut.parseQuery(soqlQuery);
+        assertEquals(expectedSparqlQuery, holder.getQuery());
+        assertNotNull(holder.getParameter("g"));
+        assertNotNull(holder.getParameter("username"));
+    }
+
+    @Test
+    public void testParseFindByGraphWithIriTarget() {
+        final String soqlQuery = "SELECT p FROM Person p WHERE GRAPH <http://example.org/graph> (p.age > :age)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . GRAPH <http://example.org/graph> { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByPredicateConjoinedWithGraph() {
+        final String soqlQuery = "SELECT p FROM Person p WHERE p.gender = :gender AND GRAPH :g (p.username = :username)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . ?x <" + Vocabulary.p_p_gender + "> ?gender . GRAPH ?g { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByGraphAsDisjunctionBranch() {
+        final String soqlQuery = "SELECT p FROM Person p WHERE p.gender = :gender OR GRAPH :g (p.username = :username)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x <" + Vocabulary.p_p_gender + "> ?gender . } UNION { GRAPH ?g { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByGraphWithCompoundBody() {
+        final String soqlQuery =
+                "SELECT p FROM Person p WHERE GRAPH :g (p.username = :username AND p.age > :age)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . GRAPH ?g { ?x " + strUri(Vocabulary.p_p_username) + " ?username . ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByGraphWithDisjunctiveBody() {
+        final String soqlQuery =
+                "SELECT p FROM Person p WHERE GRAPH :g (p.gender = :gender OR p.age > :age)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . GRAPH ?g { { ?x <" + Vocabulary.p_p_gender + "> ?gender . } UNION { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByNestedGraph() {
+        final String soqlQuery =
+                "SELECT p FROM Person p WHERE GRAPH :g (GRAPH :g2 (p.username = :username))";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . GRAPH ?g { GRAPH ?g2 { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByNegatedGraph() {
+        final String soqlQuery = "SELECT p FROM Person p WHERE NOT GRAPH :g (p.username = :username)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { GRAPH ?g { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
     public void testParseFindByConjunctionWithParenthesizedDisjunction() {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE p.username = :username AND (p.gender = :gender OR p.age > :age)";
