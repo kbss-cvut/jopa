@@ -8,24 +8,20 @@ import cz.cvut.kbss.jopa.test.query.runner.CriteriaRunner;
 import cz.cvut.kbss.ontodriver.jena.config.JenaOntoDriverProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 
-public class CriteriaTest {
+public class CriteriaTest extends CriteriaRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(CriteriaTest.class);
 
     private EntityManager em;
 
-    private final CriteriaRunner runner = new CriteriaRunner(LOG, new JenaDataAccessor()) {
-        @Override
-        protected EntityManager getEntityManager() {
-            return em;
-        }
-    };
+    public CriteriaTest() {
+        super(LOG, new JenaDataAccessor());
+    }
 
     @BeforeEach
     void setUp() {
@@ -44,28 +40,8 @@ public class CriteriaTest {
         em.getEntityManagerFactory().close();
     }
 
-    @Test
-    void optionalPreservesMatchesAndNonMatches() {
-        runner.testOptionalPreservesMatchesAndNonMatches();
-    }
-
-    @Test
-    void optionalKeepsRequiredRestriction() {
-        runner.testOptionalKeepsRequiredRestriction();
-    }
-
-    @Test
-    void nestedOptionalAsDisjunctionBranchPreservesNonMatches() {
-        runner.testNestedOptionalAsDisjunctionBranchPreservesNonMatches();
-    }
-
-    @Test
-    void optionalIncludesEntityWithMissingProperty() throws Exception {
-        runner.testOptionalIncludesEntityWithMissingProperty();
-    }
-
-    @Test
-    void optionalGraphPreservesEntitiesWithoutGraphMatch() throws Exception {
-        runner.testOptionalGraphPreservesEntitiesWithoutGraphMatch();
+    @Override
+    protected EntityManager getEntityManager() {
+        return em;
     }
 }

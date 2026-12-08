@@ -35,6 +35,8 @@ import org.apache.jena.vocabulary.RDF;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -146,6 +148,36 @@ public class ReferencedListHandlerTest extends ListHandlerTestHelper {
         verifyAddedStatements(list, added);
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void persistListAllocatesDistinctNodesWhenCandidateIrisAlreadyExist(boolean namedGraph) {
+        final URI context = namedGraph ? Generator.generateUri() : null;
+        final List<URI> values = IntStream.range(0, 3).mapToObj(i -> Generator.generateUri()).toList();
+        final ReferencedListValueDescriptor<NamedResource> descriptor = listValueDescriptor();
+        descriptor.setContext(context);
+        values.forEach(value -> descriptor.addValue(NamedResource.create(value)));
+        for (int i = 0; i < 2; i++) {
+            final Resource occupied = createResource(OWNER.getIdentifier() + "-SEQ_" + i);
+            when(connectorMock.find(eq(occupied), isNull(), isNull(), any()))
+                    .thenReturn(List.of(createStatement(occupied, RDF.type, RDF.List)));
+        }
+
+        sut.persistList(descriptor);
+
+        final ArgumentCaptor<List<Statement>> captor = ArgumentCaptor.captor();
+        verify(connectorMock).add(captor.capture(), eq(context != null ? context.toString() : null));
+        final List<Statement> added = captor.getValue();
+        final List<Statement> content = added.stream().filter(s -> s.getPredicate().equals(HAS_CONTENT_PROPERTY)).toList();
+        assertEquals(values.size(), content.stream().map(Statement::getSubject).distinct().count());
+        Resource previous = OWNER_RESOURCE;
+        for (int i = 0; i < values.size(); i++) {
+            final Resource node = content.get(i).getSubject();
+            assertTrue(added.contains(createStatement(previous, i == 0 ? HAS_LIST_PROPERTY : HAS_NEXT_PROPERTY, node)));
+            assertEquals(createResource(values.get(i).toString()), content.get(i).getObject());
+            previous = node;
+        }
+    }
+
     private void verifyAddedStatements(List<URI> list, List<Statement> added) {
         for (URI value : list) {
             assertTrue(added.stream().anyMatch(s -> s.getObject().asResource().getURI().equals(value.toString()) &&
@@ -180,8 +212,8 @@ public class ReferencedListHandlerTest extends ListHandlerTestHelper {
         final List<Statement> added = captor.getValue();
         assertEquals(2, added.size());
         final List<Resource> nodes = listUtil.getReferencedListNodes();
-        assertEquals(nodes.get(nodes.size() - 1), added.get(0).getSubject());
-        assertEquals(HAS_NEXT_PROPERTY, added.get(0).getPredicate());
+        assertEquals(nodes.getLast(), added.getFirst().getSubject());
+        assertEquals(HAS_NEXT_PROPERTY, added.getFirst().getPredicate());
         assertEquals(HAS_CONTENT_PROPERTY, added.get(1).getPredicate());
         assertEquals(createResource(newItem.toString()), added.get(1).getObject());
     }
@@ -270,17 +302,17 @@ public class ReferencedListHandlerTest extends ListHandlerTestHelper {
 
         final List<Resource> nodes = listUtil.getReferencedListNodes();
         verify(connectorMock)
-                .remove(nodes.get(0), HAS_CONTENT_PROPERTY, null, context.toString());
+                .remove(nodes.getFirst(), HAS_CONTENT_PROPERTY, null, context.toString());
         verify(connectorMock).add(Collections.singletonList(
-                createStatement(nodes.get(0), HAS_CONTENT_PROPERTY,
+                createStatement(nodes.getFirst(), HAS_CONTENT_PROPERTY,
                         createResource(firstReplaced.toString()))), context.toString());
         final ArgumentCaptor<List> captor = ArgumentCaptor.forClass(List.class);
         verify(connectorMock, times(2)).add(captor.capture(), eq(context.toString()));
         final List<Statement> statementsInserted =
                 captor.getAllValues().get(1);    // First was the content insert in list head
-        assertEquals(nodes.get(nodes.size() - 1), statementsInserted.get(0).getSubject());
-        assertEquals(HAS_NEXT_PROPERTY, statementsInserted.get(0).getPredicate());
-        assertEquals(statementsInserted.get(0).getObject(), statementsInserted.get(1).getSubject());
+        assertEquals(nodes.getLast(), statementsInserted.getFirst().getSubject());
+        assertEquals(HAS_NEXT_PROPERTY, statementsInserted.getFirst().getPredicate());
+        assertEquals(statementsInserted.getFirst().getObject(), statementsInserted.get(1).getSubject());
         assertEquals(HAS_CONTENT_PROPERTY, statementsInserted.get(1).getPredicate());
         assertEquals(added.toString(), statementsInserted.get(1).getObject().asResource().getURI());
     }
@@ -390,7 +422,7 @@ public class ReferencedListHandlerTest extends ListHandlerTestHelper {
         final ReferencedListDescriptor descriptor = new ReferencedListDescriptorImpl(OWNER, HAS_LIST, HAS_NEXT, HAS_CONTENT, true);
         final List<URI> refList = generateList(null);
         final List<Resource> nodes = listUtil.getReferencedListNodes();
-        final Resource lastNodeIri = nodes.get(nodes.size() - 1);
+        final Resource lastNodeIri = nodes.getLast();
         when(connectorMock.find(lastNodeIri, HAS_NEXT_PROPERTY, null, Collections.emptySet())).thenReturn(
                 List.of(createStatement(lastNodeIri, HAS_NEXT_PROPERTY, RDF.nil)));
         final Collection<Axiom<?>> res = sut.loadList(descriptor);
@@ -407,7 +439,7 @@ public class ReferencedListHandlerTest extends ListHandlerTestHelper {
         // Generate old list
         generateList(null);
         final List<Resource> nodes = listUtil.getReferencedListNodes();
-        final Resource lastNodeIri = nodes.get(nodes.size() - 1);
+        final Resource lastNodeIri = nodes.getLast();
         when(connectorMock.find(lastNodeIri, HAS_NEXT_PROPERTY, null, Collections.emptySet())).thenReturn(
                 List.of(createStatement(lastNodeIri, HAS_NEXT_PROPERTY, RDF.nil)));
 
@@ -428,7 +460,7 @@ public class ReferencedListHandlerTest extends ListHandlerTestHelper {
                                                         .toList();
         final List<URI> oldList = generateList(null);
         final List<Resource> oldNodes = listUtil.getReferencedListNodes();
-        final Resource lastNodeIri = oldNodes.get(oldNodes.size() - 1);
+        final Resource lastNodeIri = oldNodes.getLast();
         when(connectorMock.find(lastNodeIri, HAS_NEXT_PROPERTY, null, Collections.emptySet()))
                 .thenReturn(Set.of(createStatement(lastNodeIri, HAS_NEXT_PROPERTY, RDF.nil)));
         // The original items
@@ -460,7 +492,7 @@ public class ReferencedListHandlerTest extends ListHandlerTestHelper {
         final ReferencedListValueDescriptor<NamedResource> desc = new ReferencedListValueDescriptor<>(OWNER, HAS_LIST, HAS_NEXT, HAS_CONTENT, true);
         final List<URI> oldList = generateList(null);
         final List<Resource> oldNodes = listUtil.getReferencedListNodes();
-        final Resource lastNode = oldNodes.get(oldNodes.size() - 1);
+        final Resource lastNode = oldNodes.getLast();
         when(connectorMock.find(lastNode, HAS_NEXT_PROPERTY, null, Collections.emptySet()))
                 .thenReturn(Set.of(createStatement(lastNode, HAS_NEXT_PROPERTY, RDF.nil)));
         // The original items
