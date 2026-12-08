@@ -73,6 +73,12 @@ sealed interface SoqlCondition<P> {
         }
     }
 
+    record Optional<P>(SoqlCondition<P> body) implements SoqlCondition<P> {
+        public Optional {
+            Objects.requireNonNull(body);
+        }
+    }
+
     static <P> SoqlCondition<P> predicate(P value) {
         return new Predicate<>(value);
     }
@@ -118,6 +124,7 @@ sealed interface SoqlCondition<P> {
             case Disjunction<P>(var children) -> or(children.stream().map(c -> c.map(mapper)).toList());
             case Negation<P>(var child) -> not(child.map(mapper));
             case Graph<P>(var target, var body) -> new Graph<>(target, body.map(mapper));
+            case Optional<P>(var body) -> new Optional<>(body.map(mapper));
         };
     }
 
@@ -131,6 +138,7 @@ sealed interface SoqlCondition<P> {
             case Disjunction<P>(var children) -> children.stream().flatMap(SoqlCondition::predicates);
             case Negation<P>(var child) -> child.predicates();
             case Graph<P>(var ignored, var body) -> body.predicates();
+            case Optional<P>(var body) -> body.predicates();
         };
     }
 }

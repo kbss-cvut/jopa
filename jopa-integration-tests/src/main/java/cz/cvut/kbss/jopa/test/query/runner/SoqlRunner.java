@@ -213,6 +213,58 @@ public abstract class SoqlRunner extends BaseQueryRunner {
         assertThat(result, containsSameEntities(expected));
     }
 
+    @ParameterizedTest
+    @CsvSource(value = {
+            "OPTIONAL (t.intAttribute > :limit)|0",
+            "OPTIONAL (t.intAttribute > :limit AND t.intAttribute > 100)|0",
+            "OPTIONAL (t.intAttribute > :limit OR t.intAttribute > 100)|0",
+            "OPTIONAL (OPTIONAL (t.intAttribute > :limit))|0",
+            "OPTIONAL (t.intAttribute > :limit) OR t.intAttribute > 100|0",
+            "t.intAttribute > :limit AND OPTIONAL (t.intAttribute > 100)|6",
+            "OPTIONAL (t.intAttribute > 100) AND t.intAttribute > :limit|6"
+    }, delimiter = '|')
+    public void testOptionalPreservesRequiredMatches(String condition, int minimum) {
+        final List<OWLClassT> expected = QueryTestEnvironment.getData(OWLClassT.class).stream()
+                                                             .filter(t -> t.getIntAttribute() >= minimum).toList();
+        final List<OWLClassT> result = getEntityManager().createQuery(
+                "SELECT DISTINCT t FROM OWLClassT t WHERE " + condition, OWLClassT.class)
+                                                         .setParameter("limit", 5).getResultList();
+        assertEquals(expected.size(), result.size());
+        assertThat(result, containsSameEntities(expected));
+    }
+
+    @Test
+    public void testOptionalIncludesEntitiesWithMissingProperty() throws Exception {
+        final URI subject = Generators.generateUri();
+        persistTestData(Set.of(new Quad(subject, URI.create(RDF.TYPE),
+                URI.create(Vocabulary.C_OWL_CLASS_A))), getEntityManager());
+        final Set<URI> expected = getEntityManager().createQuery("SELECT a FROM OWLClassA a", OWLClassA.class)
+                                                     .getResultStream().map(OWLClassA::getUri).collect(Collectors.toSet());
+        final List<OWLClassA> result = getEntityManager().createQuery(
+                "SELECT a FROM OWLClassA a WHERE OPTIONAL (a.stringAttribute = :value)", OWLClassA.class)
+                                                       .setParameter("value", "unmatched-value", "en").getResultList();
+        assertEquals(expected.size(), result.size());
+        assertEquals(expected, result.stream().map(OWLClassA::getUri).collect(Collectors.toSet()));
+        assertTrue(result.stream().anyMatch(a -> a.getUri().equals(subject)));
+    }
+
+    @Test
+    public void testOptionalGraphPreservesEntitiesWithoutNamedGraphMatch() throws Exception {
+        final URI graph = Generators.generateUri();
+        final OWLClassA sample = QueryTestEnvironment.getData(OWLClassA.class).getFirst();
+        persistTestData(Set.of(new Quad(sample.getUri(), URI.create(Vocabulary.P_A_STRING_ATTRIBUTE),
+                sample.getStringAttribute(), "en", graph)), getEntityManager());
+        final List<OWLClassA> expected = getEntityManager().createQuery("SELECT a FROM OWLClassA a", OWLClassA.class)
+                                                         .getResultList();
+        final List<OWLClassA> result = getEntityManager().createQuery(
+                "SELECT a FROM OWLClassA a WHERE OPTIONAL (GRAPH :graph (a.stringAttribute = :value))",
+                OWLClassA.class).setParameter("graph", graph)
+                                                       .setParameter("value", sample.getStringAttribute(), "en")
+                                                       .getResultList();
+        assertEquals(expected.size(), result.size());
+        assertThat(result, containsSameEntities(expected));
+    }
+
     @Test
     public void testFindByAttributeMatchedInNamedGraph() throws Exception {
         // A fresh instance whose type is in the default graph but whose attribute lives only in the named graph
