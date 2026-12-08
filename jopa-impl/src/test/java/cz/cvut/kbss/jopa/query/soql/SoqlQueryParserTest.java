@@ -508,18 +508,18 @@ public class SoqlQueryParserTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            "OPTIONAL (p.age > :age)|OPTIONAL { AGE_BGP FILTER (?pAge > ?age) }",
-            "p.age > :age AND OPTIONAL (p.age > :other)|AGE_BGP OPTIONAL { AGE_BGP FILTER (?pAge > ?other) } FILTER (?pAge > ?age)",
-            "OPTIONAL (p.age > :age) AND p.age > :other|OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } AGE_BGP FILTER (?pAge > ?other)",
-            "OPTIONAL (p.age > :age AND p.age > :other)|OPTIONAL { AGE_BGP FILTER (?pAge > ?age && ?pAge > ?other) }",
-            "OPTIONAL (p.age > :age OR p.age > :other)|OPTIONAL { { AGE_BGP FILTER (?pAge > ?age) } UNION { AGE_BGP FILTER (?pAge > ?other) } }",
-            "OPTIONAL (OPTIONAL (p.age > :age))|OPTIONAL { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
-            "GRAPH :g (OPTIONAL (p.age > :age))|GRAPH ?g { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
-            "OPTIONAL (GRAPH :g (p.age > :age))|OPTIONAL { GRAPH ?g { AGE_BGP FILTER (?pAge > ?age) } }",
-            "NOT OPTIONAL (p.age > :age)|FILTER NOT EXISTS { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
-            "OPTIONAL (p.age > :age) OR p.age > :other|{ ROOT OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } } UNION { AGE_BGP FILTER (?pAge > ?other) }",
-            "OPTIONAL (NOT p.age > :age)|OPTIONAL { FILTER NOT EXISTS { AGE_BGP FILTER (?pAge > ?age) } }"
-    }, delimiter = '|')
+            "OPTIONAL (p.age > :age);OPTIONAL { AGE_BGP FILTER (?pAge > ?age) }",
+            "p.age > :age AND OPTIONAL (p.age > :other);AGE_BGP OPTIONAL { AGE_BGP FILTER (?pAge > ?other) } FILTER (?pAge > ?age)",
+            "OPTIONAL (p.age > :age) AND p.age > :other;OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } AGE_BGP FILTER (?pAge > ?other)",
+            "OPTIONAL (p.age > :age AND p.age > :other);OPTIONAL { AGE_BGP FILTER (?pAge > ?age && ?pAge > ?other) }",
+            "OPTIONAL (p.age > :age OR p.age > :other);OPTIONAL { AGE_BGP FILTER (?pAge > ?age || ?pAge > ?other) }",
+            "OPTIONAL (OPTIONAL (p.age > :age));OPTIONAL { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
+            "GRAPH :g (OPTIONAL (p.age > :age));GRAPH ?g { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
+            "OPTIONAL (GRAPH :g (p.age > :age));OPTIONAL { GRAPH ?g { AGE_BGP FILTER (?pAge > ?age) } }",
+            "NOT OPTIONAL (p.age > :age);FILTER NOT EXISTS { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
+            "OPTIONAL (p.age > :age) OR p.age > :other;{ ROOT OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } } UNION { AGE_BGP FILTER (?pAge > ?other) }",
+            "OPTIONAL (NOT p.age > :age);OPTIONAL { FILTER NOT EXISTS { AGE_BGP FILTER (?pAge > ?age) } }"
+    }, delimiter = ';')
     void parseQuerySupportsOptional(String condition, String expectedBody) {
         final String root = "?x a " + strUri(Vocabulary.c_Person) + " . ";
         final String age = "?x " + strUri(Vocabulary.p_p_age) + " ?pAge . ";
@@ -531,22 +531,22 @@ public class SoqlQueryParserTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            "SERVICE :endpoint (p.age > :age)|SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) }",
-            "SERVICE SILENT :endpoint (p.age > :age)|SERVICE SILENT ?endpoint { AGE_BGP FILTER (?pAge > ?age) }",
-            "SERVICE <http://example.org/sparql> (p.age > :age)|SERVICE <http://example.org/sparql> { AGE_BGP FILTER (?pAge > ?age) }",
-            "SERVICE SILENT <http://example.org/sparql> (p.age > :age)|SERVICE SILENT <http://example.org/sparql> { AGE_BGP FILTER (?pAge > ?age) }",
-            "p.age > :age AND SERVICE :endpoint (p.age > :other)|AGE_BGP SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?other) } FILTER (?pAge > ?age)",
-            "SERVICE :endpoint (p.age > :age) AND p.age > :other|SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) } AGE_BGP FILTER (?pAge > ?other)",
-            "SERVICE :endpoint (p.age > :age AND p.age > :other)|SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age && ?pAge > ?other) }",
-            "SERVICE SILENT :endpoint (p.age > :age OR p.age > :other)|SERVICE SILENT ?endpoint { { AGE_BGP FILTER (?pAge > ?age) } UNION { AGE_BGP FILTER (?pAge > ?other) } }",
-            "SERVICE :endpoint (SERVICE SILENT :inner (p.age > :age))|SERVICE ?endpoint { SERVICE SILENT ?inner { AGE_BGP FILTER (?pAge > ?age) } }",
-            "SERVICE :endpoint (GRAPH :g (p.age > :age))|SERVICE ?endpoint { GRAPH ?g { AGE_BGP FILTER (?pAge > ?age) } }",
-            "GRAPH :g (SERVICE SILENT :endpoint (p.age > :age))|GRAPH ?g { SERVICE SILENT ?endpoint { AGE_BGP FILTER (?pAge > ?age) } }",
-            "OPTIONAL (SERVICE :endpoint (p.age > :age))|OPTIONAL { SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) } }",
-            "SERVICE :endpoint (OPTIONAL (p.age > :age))|SERVICE ?endpoint { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
-            "NOT SERVICE SILENT :endpoint (p.age > :age)|FILTER NOT EXISTS { SERVICE SILENT ?endpoint { AGE_BGP FILTER (?pAge > ?age) } }",
-            "SERVICE :endpoint (p.age > :age) OR p.age > :other|{ SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) } } UNION { AGE_BGP FILTER (?pAge > ?other) }"
-    }, delimiter = '|')
+            "SERVICE :endpoint (p.age > :age);SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) }",
+            "SERVICE SILENT :endpoint (p.age > :age);SERVICE SILENT ?endpoint { AGE_BGP FILTER (?pAge > ?age) }",
+            "SERVICE <http://example.org/sparql> (p.age > :age);SERVICE <http://example.org/sparql> { AGE_BGP FILTER (?pAge > ?age) }",
+            "SERVICE SILENT <http://example.org/sparql> (p.age > :age);SERVICE SILENT <http://example.org/sparql> { AGE_BGP FILTER (?pAge > ?age) }",
+            "p.age > :age AND SERVICE :endpoint (p.age > :other);AGE_BGP SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?other) } FILTER (?pAge > ?age)",
+            "SERVICE :endpoint (p.age > :age) AND p.age > :other;SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) } AGE_BGP FILTER (?pAge > ?other)",
+            "SERVICE :endpoint (p.age > :age AND p.age > :other);SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age && ?pAge > ?other) }",
+            "SERVICE SILENT :endpoint (p.age > :age OR p.age > :other);SERVICE SILENT ?endpoint { AGE_BGP FILTER (?pAge > ?age || ?pAge > ?other) }",
+            "SERVICE :endpoint (SERVICE SILENT :inner (p.age > :age));SERVICE ?endpoint { SERVICE SILENT ?inner { AGE_BGP FILTER (?pAge > ?age) } }",
+            "SERVICE :endpoint (GRAPH :g (p.age > :age));SERVICE ?endpoint { GRAPH ?g { AGE_BGP FILTER (?pAge > ?age) } }",
+            "GRAPH :g (SERVICE SILENT :endpoint (p.age > :age));GRAPH ?g { SERVICE SILENT ?endpoint { AGE_BGP FILTER (?pAge > ?age) } }",
+            "OPTIONAL (SERVICE :endpoint (p.age > :age));OPTIONAL { SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) } }",
+            "SERVICE :endpoint (OPTIONAL (p.age > :age));SERVICE ?endpoint { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
+            "NOT SERVICE SILENT :endpoint (p.age > :age);FILTER NOT EXISTS { SERVICE SILENT ?endpoint { AGE_BGP FILTER (?pAge > ?age) } }",
+            "SERVICE :endpoint (p.age > :age) OR p.age > :other;{ SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) } } UNION { AGE_BGP FILTER (?pAge > ?other) }"
+    }, delimiter = ';')
     void parseQuerySupportsService(String condition, String expectedBody) {
         final String root = "?x a " + strUri(Vocabulary.c_Person) + " . ";
         final String age = "?x " + strUri(Vocabulary.p_p_age) + " ?pAge . ";
@@ -810,9 +810,8 @@ public class SoqlQueryParserTest {
                 " p.phone.number < :upper";
         final String path = "?x " + strUri(Vocabulary.p_p_hasPhone) + " ?phone . " +
                 "?phone " + strUri(Vocabulary.p_p_phoneNumber) + " ?pPhoneNumber . ";
-        final String body = operator.equals("AND") ? path + "FILTER (?pPhoneNumber > ?lower && ?pPhoneNumber < ?upper) " :
-                "{ " + path + "FILTER (?pPhoneNumber > ?lower) } UNION { " + path +
-                        "FILTER (?pPhoneNumber < ?upper) } ";
+        final String body = path + "FILTER (?pPhoneNumber > ?lower " + (operator.equals("AND") ? "&&" : "||") +
+                " ?pPhoneNumber < ?upper) ";
         parseAndAssertEquality("SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . " + body + "}", soql);
     }
 
@@ -1488,9 +1487,33 @@ public class SoqlQueryParserTest {
     @Test
     void parseQueryHandlesLessThanAndGreaterThan() {
         final String soql = "ASK FROM Person p WHERE p.age < :min OR p.age > :max";
-        final String expectedSparql = "ASK WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(
-                Vocabulary.p_p_age) + " ?pAge . FILTER (?pAge < ?min) } UNION { ?x " + strUri(
-                Vocabulary.p_p_age) + " ?pAge . FILTER (?pAge > ?max) } }";
+        final String expectedSparql = "ASK WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . ?x " + strUri(
+                Vocabulary.p_p_age) + " ?pAge . FILTER (?pAge < ?min || ?pAge > ?max) }";
         parseAndAssertEquality(expectedSparql, soql);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "p.age > :a OR p.age < :b;AGE_BGP FILTER (?pAge > ?a || ?pAge < ?b)",
+            "p.age > :a OR p.age < :b OR p.age = 5;AGE_BGP FILTER (?pAge > ?a || ?pAge < ?b || ?pAge = 5)",
+            "p.age > :a AND (p.age < :b OR p.age > :c);AGE_BGP FILTER (?pAge > ?a && (?pAge < ?b || ?pAge > ?c))",
+            "(p.age < :b OR p.age > :c) AND p.age > :a;AGE_BGP FILTER ((?pAge < ?b || ?pAge > ?c) && ?pAge > ?a)",
+            "(p.age > :a AND p.age < :b) OR p.age > :c;AGE_BGP FILTER ((?pAge > ?a && ?pAge < ?b) || ?pAge > ?c)",
+            "(p.age < :a OR p.age > :b) AND (p.age < :c OR p.age > :d);AGE_BGP FILTER ((?pAge < ?a || ?pAge > ?b) && (?pAge < ?c || ?pAge > ?d))",
+            "NOT (p.age < :a OR p.age > :b);FILTER NOT EXISTS { AGE_BGP FILTER (?pAge < ?a || ?pAge > ?b) }",
+            "GRAPH :g (p.age < :a OR p.age > :b);GRAPH ?g { AGE_BGP FILTER (?pAge < ?a || ?pAge > ?b) }",
+            "p.age > :a OR p.username = :u;{ AGE_BGP FILTER (?pAge > ?a) } UNION { USERNAME_BGP }",
+            "p.age > :a OR NOT p.age < :b;{ AGE_BGP FILTER (?pAge > ?a) } UNION { ROOT FILTER NOT EXISTS { AGE_BGP FILTER (?pAge < ?b) } }",
+            "p.age > :a OR GRAPH :g (p.age < :b);{ AGE_BGP FILTER (?pAge > ?a) } UNION { GRAPH ?g { AGE_BGP FILTER (?pAge < ?b) } }",
+            "p.age > :a OR (p.age < :b AND p.username = :u);{ AGE_BGP FILTER (?pAge > ?a) } UNION { AGE_BGP USERNAME_BGP FILTER (?pAge < ?b) }"
+    }, delimiter = ';')
+    void parseQueryFoldsDisjunctionOfFiltersOverSharedPatterns(String condition, String expectedBody) {
+        final String root = "?x a " + strUri(Vocabulary.c_Person) + " . ";
+        final String age = "?x " + strUri(Vocabulary.p_p_age) + " ?pAge . ";
+        final String username = "?x " + strUri(Vocabulary.p_p_username) + " ?u . ";
+        parseAndAssertEquality("SELECT ?x WHERE { " + root + expectedBody.replace("ROOT ", root)
+                                                                         .replace("AGE_BGP ", age)
+                                                                         .replace("USERNAME_BGP ", username) + " }",
+                "SELECT p FROM Person p WHERE " + condition);
     }
 }
