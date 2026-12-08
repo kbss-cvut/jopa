@@ -250,7 +250,7 @@ IDENTIFICATION_VARIABLE: (LOWERCASE | UPPERCASE | '_') (LOWERCASE | UPPERCASE | 
 
 STRING_LITERAL: QMARK ~["\r\n]* QMARK | SQUOTE ~['\r\n]* SQUOTE ;
 
-IRI_REF: '<' ~[>\r\n]* '>' ;
+IRI_REF: '<' ~[<>"{}|^`\\\u0000-\u0020]* '>' ;
 
 INT_LITERAL: DIGIT+;
 
