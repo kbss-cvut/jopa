@@ -92,6 +92,7 @@ final class SoqlSparqlTranslator {
         final List<String> filters = new ArrayList<>();
         final StringBuilder negations = new StringBuilder();
         boolean hasNestedGroups = false;
+        boolean hasOptional = false;
         for (SoqlCondition<Restriction> member : members) {
             switch (member) {
                 case SoqlCondition.Predicate<Restriction>(var restriction) -> {
@@ -117,13 +118,17 @@ final class SoqlSparqlTranslator {
                         .append("} ");
                     hasNestedGroups = true;
                 }
+                case SoqlCondition.Optional<Restriction>(var scope) -> {
+                    body.append("OPTIONAL { ").append(renderGroup(scope, Set.of(), false)).append("} ");
+                    hasOptional = true;
+                }
                 case SoqlCondition.Conjunction<Restriction> nested ->
                         throw new IllegalStateException("Unexpected nested conjunction " + nested);
             }
         }
         // A UNION branch is evaluated independently, so filters need the root entity to be bound in the branch itself
         final boolean needsBinding = unionBranch && local.isEmpty() && !hasNestedGroups &&
-                (!filters.isEmpty() || !negations.isEmpty());
+                (hasOptional || !filters.isEmpty() || !negations.isEmpty());
         return (needsBinding ? String.join("", query.requiredPatterns()) : "") + body +
                 (filters.isEmpty() ? "" : "FILTER (" + String.join(" && ", filters) + ") ") + negations;
     }

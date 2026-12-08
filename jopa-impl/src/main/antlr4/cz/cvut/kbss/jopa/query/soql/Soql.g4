@@ -54,6 +54,11 @@ conditionalPrimary
    : simpleConditionalExpression
    | '(' conditionalExpression ')'
    | graphExpression
+   | optionalExpression
+   ;
+
+optionalExpression
+   : OPTIONAL '(' conditionalExpression ')'
    ;
 
 graphExpression
@@ -196,6 +201,8 @@ ORDER: 'ORDER' ;
 GROUP: 'GROUP' ;
 
 GRAPH: 'GRAPH' ;
+
+OPTIONAL: 'OPTIONAL' ;
 
 ASC: 'ASC' ;
 

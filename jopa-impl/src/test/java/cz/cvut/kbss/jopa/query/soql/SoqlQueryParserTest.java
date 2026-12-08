@@ -506,6 +506,28 @@ public class SoqlQueryParserTest {
         assertEquals(5, holder.getParameters().size());
     }
 
+    @ParameterizedTest
+    @CsvSource(value = {
+            "OPTIONAL (p.age > :age)|OPTIONAL { AGE FILTER (?pAge > ?age) }",
+            "p.age > :age AND OPTIONAL (p.age > :other)|AGE OPTIONAL { AGE FILTER (?pAge > ?other) } FILTER (?pAge > ?age)",
+            "OPTIONAL (p.age > :age) AND p.age > :other|OPTIONAL { AGE FILTER (?pAge > ?age) } AGE FILTER (?pAge > ?other)",
+            "OPTIONAL (p.age > :age AND p.age > :other)|OPTIONAL { AGE FILTER (?pAge > ?age && ?pAge > ?other) }",
+            "OPTIONAL (p.age > :age OR p.age > :other)|OPTIONAL { { AGE FILTER (?pAge > ?age) } UNION { AGE FILTER (?pAge > ?other) } }",
+            "OPTIONAL (OPTIONAL (p.age > :age))|OPTIONAL { OPTIONAL { AGE FILTER (?pAge > ?age) } }",
+            "GRAPH :g (OPTIONAL (p.age > :age))|GRAPH ?g { OPTIONAL { AGE FILTER (?pAge > ?age) } }",
+            "OPTIONAL (GRAPH :g (p.age > :age))|OPTIONAL { GRAPH ?g { AGE FILTER (?pAge > ?age) } }",
+            "NOT OPTIONAL (p.age > :age)|FILTER NOT EXISTS { OPTIONAL { AGE FILTER (?pAge > ?age) } }",
+            "OPTIONAL (p.age > :age) OR p.age > :other|{ ROOT OPTIONAL { AGE FILTER (?pAge > ?age) } } UNION { AGE FILTER (?pAge > ?other) }",
+            "OPTIONAL (NOT p.age > :age)|OPTIONAL { FILTER NOT EXISTS { AGE FILTER (?pAge > ?age) } }"
+    }, delimiter = '|')
+    void parseQuerySupportsOptional(String condition, String expectedBody) {
+        final String root = "?x a " + strUri(Vocabulary.c_Person) + " . ";
+        final String age = "?x " + strUri(Vocabulary.p_p_age) + " ?pAge . ";
+        parseAndAssertEquality("SELECT ?x WHERE { " + root + expectedBody.replace("ROOT ", root).replace("AGE ", age) + " }",
+                "SELECT p FROM Person p WHERE " + condition);
+        assertNotNull(sut.parseQuery("SELECT p FROM Person p WHERE " + condition).getParameter("age"));
+    }
+
     @Test
     public void testParseFindByGraphWithParameterTarget() {
         final String soqlQuery = "SELECT p FROM Person p WHERE GRAPH :g (p.username = :username)";

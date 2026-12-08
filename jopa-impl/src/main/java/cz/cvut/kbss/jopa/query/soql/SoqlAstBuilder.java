@@ -102,6 +102,9 @@ final class SoqlAstBuilder {
     }
 
     private SoqlCondition<SoqlPredicate> primary(SoqlParser.ConditionalPrimaryContext ctx) {
+        if (ctx.optionalExpression() != null) {
+            return new SoqlCondition.Optional<>(condition(required(ctx.optionalExpression().conditionalExpression(), ctx)));
+        }
         if (ctx.graphExpression() != null) {
             return graph(ctx.graphExpression());
         }
