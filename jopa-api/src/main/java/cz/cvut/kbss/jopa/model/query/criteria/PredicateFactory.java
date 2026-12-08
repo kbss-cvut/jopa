@@ -318,6 +318,18 @@ public interface PredicateFactory {
     <X> Predicate graph(ParameterExpression<X> iri, Predicate... restrictions);
 
     /**
+     * Creates a predicate that evaluates to {@code true} when the supplied {@code restrictions} are not applicable,
+     * allowing the associated condition to be considered optional.
+     * <p>
+     * If no restrictions are provided, the returned predicate always evaluates to {@code true}.
+     *
+     * @param restrictions one or more predicates that define the conditions under which the optional predicate should
+     *                     be applied; may be empty
+     * @return a {@link Predicate} that represents an optional condition based on the given restrictions
+     */
+    Predicate optional(Predicate... restrictions);
+
+    /**
      * Interface used to build in predicates.
      *
      * @param <T>

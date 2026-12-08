@@ -325,6 +325,132 @@ public class CriteriaQueryTranslateQueryTest {
     }
 
     @Nested
+    class OptionalPredicateTranslateTests {
+
+        @Test
+        void translateQuerySupportsOptionalWithParameter() {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(cb.optional(cb.equal(root.getAttr("stringAttribute"), cb.parameter(String.class, "value"))));
+
+            assertEquals("SELECT owlclassa FROM OWLClassA owlclassa WHERE OPTIONAL (owlclassa.stringAttribute = :value)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQuerySupportsOptionalWithMultipleRestrictions() {
+            CriteriaQueryImpl<OWLClassM> query = cb.createQuery(OWLClassM.class);
+            Root<OWLClassM> root = query.from(OWLClassM.class);
+            query.select(root).where(cb.optional(cb.equal(root.getAttr("booleanAttribute"), true),
+                    cb.greaterThan(root.getAttr("intAttribute"), 1)));
+
+            assertEquals("SELECT owlclassm FROM OWLClassM owlclassm WHERE OPTIONAL " +
+                            "(owlclassm.booleanAttribute = :generatedName0 AND owlclassm.intAttribute > :generatedName1)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQuerySupportsOptionalWithDisjunction() {
+            CriteriaQueryImpl<OWLClassM> query = cb.createQuery(OWLClassM.class);
+            Root<OWLClassM> root = query.from(OWLClassM.class);
+            query.select(root).where(cb.optional(cb.or(cb.equal(root.getAttr("booleanAttribute"), true),
+                    cb.greaterThan(root.getAttr("intAttribute"), 1))));
+
+            assertEquals("SELECT owlclassm FROM OWLClassM owlclassm WHERE OPTIONAL " +
+                            "(owlclassm.booleanAttribute = :generatedName0 OR owlclassm.intAttribute > :generatedName1)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQuerySupportsOptionalCombinedWithOtherRestrictions() {
+            CriteriaQueryImpl<OWLClassM> query = cb.createQuery(OWLClassM.class);
+            Root<OWLClassM> root = query.from(OWLClassM.class);
+            query.select(root).where(cb.equal(root.getAttr("booleanAttribute"), true),
+                    cb.optional(cb.greaterThan(root.getAttr("intAttribute"), 1)));
+
+            assertEquals("SELECT owlclassm FROM OWLClassM owlclassm WHERE owlclassm.booleanAttribute = :generatedName0 " +
+                            "AND OPTIONAL (owlclassm.intAttribute > :generatedName1)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQuerySupportsOptionalAsDisjunctionBranch() {
+            CriteriaQueryImpl<OWLClassM> query = cb.createQuery(OWLClassM.class);
+            Root<OWLClassM> root = query.from(OWLClassM.class);
+            query.select(root).where(cb.or(cb.optional(cb.equal(root.getAttr("booleanAttribute"), true)),
+                    cb.greaterThan(root.getAttr("intAttribute"), 1)));
+
+            assertEquals("SELECT owlclassm FROM OWLClassM owlclassm WHERE OPTIONAL " +
+                            "(owlclassm.booleanAttribute = :generatedName0) OR owlclassm.intAttribute > :generatedName1",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQuerySupportsNestedOptional() {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(cb.optional(cb.optional(cb.equal(root.getAttr("stringAttribute"), "value"))));
+
+            assertEquals("SELECT owlclassa FROM OWLClassA owlclassa WHERE OPTIONAL " +
+                            "(OPTIONAL (owlclassa.stringAttribute = :generatedName0))",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQuerySupportsGraphInsideOptional() {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(cb.optional(cb.graph(cb.parameter(URI.class, "g"),
+                    cb.equal(root.getAttr("stringAttribute"), "value"))));
+
+            assertEquals("SELECT owlclassa FROM OWLClassA owlclassa WHERE OPTIONAL " +
+                            "(GRAPH :g (owlclassa.stringAttribute = :generatedName0))",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQuerySupportsOptionalInsideGraph() {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(cb.graph(cb.parameter(URI.class, "g"),
+                    cb.optional(cb.equal(root.getAttr("stringAttribute"), "value"))));
+
+            assertEquals("SELECT owlclassa FROM OWLClassA owlclassa WHERE GRAPH :g " +
+                            "(OPTIONAL (owlclassa.stringAttribute = :generatedName0))",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQueryNegatesOptionalAsWhole() {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(cb.not(cb.optional(cb.equal(root.getAttr("stringAttribute"), "value"))));
+
+            assertEquals("SELECT owlclassa FROM OWLClassA owlclassa WHERE NOT OPTIONAL " +
+                            "(owlclassa.stringAttribute = :generatedName0)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void translateQueryNegatesOptionalInsideCompoundPredicate() {
+            CriteriaQueryImpl<OWLClassM> query = cb.createQuery(OWLClassM.class);
+            Root<OWLClassM> root = query.from(OWLClassM.class);
+            query.select(root).where(cb.not(cb.and(cb.equal(root.getAttr("booleanAttribute"), true),
+                    cb.optional(cb.greaterThan(root.getAttr("intAttribute"), 1)))));
+
+            assertEquals("SELECT owlclassm FROM OWLClassM owlclassm WHERE owlclassm.booleanAttribute <> :generatedName0 " +
+                            "OR NOT OPTIONAL (owlclassm.intAttribute > :generatedName1)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @Test
+        void optionalRejectsMissingRestrictions() {
+            assertThrows(IllegalArgumentException.class, () -> cb.optional());
+            assertThrows(IllegalArgumentException.class, () -> cb.optional((Predicate[]) null));
+        }
+    }
+
+    @Nested
     class GraphPredicateTranslateTests {
 
         @Test

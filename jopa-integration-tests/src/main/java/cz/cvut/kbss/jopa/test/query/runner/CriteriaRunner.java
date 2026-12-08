@@ -673,6 +673,102 @@ public abstract class CriteriaRunner extends BaseQueryRunner {
     }
 
     @Test
+    public void testOptionalPreservesMatchesAndNonMatches() {
+        final CriteriaBuilder cb = getEntityManager().getCriteriaBuilder();
+        final CriteriaQuery<OWLClassT> query = cb.createQuery(OWLClassT.class);
+        final Root<OWLClassT> root = query.from(OWLClassT.class);
+        query.select(root).where(cb.optional(cb.greaterThan(root.getAttr("intAttribute"), cb.parameter(Integer.class, "limit"))));
+
+        final List<OWLClassT> result = getEntityManager().createQuery(query).setParameter("limit", 5).getResultList();
+        final List<OWLClassT> expected = QueryTestEnvironment.getData(OWLClassT.class);
+        assertEquals(expected.size(), result.size());
+        assertThat(result, containsSameEntities(expected));
+    }
+
+    @Test
+    public void testOptionalKeepsRequiredRestriction() {
+        final CriteriaBuilder cb = getEntityManager().getCriteriaBuilder();
+        final CriteriaQuery<OWLClassT> query = cb.createQuery(OWLClassT.class);
+        final Root<OWLClassT> root = query.from(OWLClassT.class);
+        query.select(root).where(cb.greaterThan(root.getAttr("intAttribute"), 5),
+                cb.optional(cb.greaterThan(root.getAttr("intAttribute"), 100),
+                        cb.greaterThan(root.getAttr("intAttribute"), 200)));
+
+        final List<OWLClassT> result = getEntityManager().createQuery(query).getResultList();
+        final List<OWLClassT> expected = QueryTestEnvironment.getData(OWLClassT.class).stream()
+                                                             .filter(t -> t.getIntAttribute() > 5).toList();
+        assertEquals(expected.size(), result.size());
+        assertThat(result, containsSameEntities(expected));
+    }
+
+    @Test
+    public void testNestedOptionalAsDisjunctionBranchPreservesNonMatches() {
+        final CriteriaBuilder cb = getEntityManager().getCriteriaBuilder();
+        final CriteriaQuery<OWLClassT> query = cb.createQuery(OWLClassT.class);
+        final Root<OWLClassT> root = query.from(OWLClassT.class);
+        query.select(root).distinct(true).where(cb.or(
+                cb.optional(cb.optional(cb.greaterThan(root.getAttr("intAttribute"), 5))),
+                cb.greaterThan(root.getAttr("intAttribute"), 100)));
+
+        final List<OWLClassT> result = getEntityManager().createQuery(query).getResultList();
+        final List<OWLClassT> expected = QueryTestEnvironment.getData(OWLClassT.class);
+        assertEquals(expected.size(), result.size());
+        assertThat(result, containsSameEntities(expected));
+    }
+
+    @Test
+    public void testOptionalIncludesEntityWithMissingProperty() throws Exception {
+        final URI context = Generators.generateUri();
+        final URI missing = Generators.generateUri();
+        final URI matching = Generators.generateUri();
+        final URI nonMatching = Generators.generateUri();
+        persistTestData(Set.of(
+                new Quad(missing, URI.create(RDF.TYPE), URI.create(Vocabulary.C_OWL_CLASS_A), context),
+                new Quad(matching, URI.create(RDF.TYPE), URI.create(Vocabulary.C_OWL_CLASS_A), context),
+                new Quad(nonMatching, URI.create(RDF.TYPE), URI.create(Vocabulary.C_OWL_CLASS_A), context),
+                new Quad(matching, URI.create(Vocabulary.P_A_STRING_ATTRIBUTE), "match", "en", context),
+                new Quad(nonMatching, URI.create(Vocabulary.P_A_STRING_ATTRIBUTE), "other", "en", context)
+        ), getEntityManager());
+
+        try {
+            final CriteriaBuilder cb = getEntityManager().getCriteriaBuilder();
+            final CriteriaQuery<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            final Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).using(context).where(cb.optional(cb.equal(root.getAttr(OWLClassA_.stringAttribute), "match", "en")));
+
+            final List<OWLClassA> result = getEntityManager().createQuery(query).getResultList();
+            assertEquals(3, result.size());
+            assertEquals(Set.of(missing, matching, nonMatching), result.stream().map(OWLClassA::getUri).collect(Collectors.toSet()));
+        } finally {
+            dataAccessor.clear(Set.of(context), getEntityManager());
+        }
+    }
+
+    @Test
+    public void testOptionalGraphPreservesEntitiesWithoutGraphMatch() throws Exception {
+        final URI graph = Generators.generateUri();
+        final OWLClassA sample = QueryTestEnvironment.getData(OWLClassA.class).getFirst();
+        persistTestData(Set.of(new Quad(sample.getUri(), URI.create(Vocabulary.P_A_STRING_ATTRIBUTE),
+                sample.getStringAttribute(), "en", graph)), getEntityManager());
+
+        try {
+            final List<OWLClassA> expected = getEntityManager().createQuery("SELECT a FROM OWLClassA a", OWLClassA.class)
+                                                             .getResultList();
+            final CriteriaBuilder cb = getEntityManager().getCriteriaBuilder();
+            final CriteriaQuery<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            final Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(cb.optional(cb.graph(cb.parameter(URI.class, "graph"),
+                    cb.equal(root.getAttr(OWLClassA_.stringAttribute), sample.getStringAttribute(), "en"))));
+
+            final List<OWLClassA> result = getEntityManager().createQuery(query).setParameter("graph", graph).getResultList();
+            assertEquals(expected.size(), result.size());
+            assertThat(result, containsSameEntities(expected));
+        } finally {
+            dataAccessor.clear(Set.of(graph), getEntityManager());
+        }
+    }
+
+    @Test
     public void testSupportGraphToRestrictPatternToNamedGraph() throws Exception {
         final URI subject = Generators.generateUri();
         final URI graph = Generators.generateUri();

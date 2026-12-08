@@ -340,6 +340,11 @@ public class CriteriaBuilderImpl implements CriteriaBuilder {
         return new GraphPredicateImpl(iri, groupPatternRestrictions(restrictions), this);
     }
 
+    @Override
+    public Predicate optional(Predicate... restrictions) {
+        return new OptionalPredicateImpl(groupPatternRestrictions(restrictions), this);
+    }
+
     private Predicate groupPatternRestrictions(Predicate... restrictions) {
         if (restrictions == null || restrictions.length == 0) {
             throw new IllegalArgumentException("At least one restriction must be specified.");
