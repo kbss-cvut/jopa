@@ -17,6 +17,7 @@
  */
 package cz.cvut.kbss.jopa.query.soql;
 
+import cz.cvut.kbss.jopa.exception.SoqlException;
 import cz.cvut.kbss.jopa.model.MetamodelImpl;
 import cz.cvut.kbss.jopa.query.QueryHolder;
 import cz.cvut.kbss.jopa.query.QueryParameter;
@@ -47,7 +48,11 @@ public class SoqlQueryParser implements QueryParser {
         final CommonTokenStream tokens = new CommonTokenStream(lexer);
         SoqlParser parser = new SoqlParser(tokens);
 
-        final SoqlQuery syntax = new SoqlAstBuilder().build(parser.querySentence());
+        final SoqlParser.QuerySentenceContext sentence = parser.querySentence();
+        if (parser.getNumberOfSyntaxErrors() > 0) {
+            throw new SoqlException("Unable to parse SOQL query.");
+        }
+        final SoqlQuery syntax = new SoqlAstBuilder().build(sentence);
         final SoqlQueryModel model = new SoqlQueryResolver(metamodel).resolve(syntax);
         final String sparql = new SoqlSparqlTranslator(model).translate();
         LOG.trace("Translated SOQL query '{}' to SPARQL '{}'.", query, sparql);

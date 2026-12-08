@@ -79,6 +79,13 @@ sealed interface SoqlCondition<P> {
         }
     }
 
+    record Service<P>(String target, boolean silent, SoqlCondition<P> body) implements SoqlCondition<P> {
+        public Service {
+            Objects.requireNonNull(target);
+            Objects.requireNonNull(body);
+        }
+    }
+
     static <P> SoqlCondition<P> predicate(P value) {
         return new Predicate<>(value);
     }
@@ -125,6 +132,7 @@ sealed interface SoqlCondition<P> {
             case Negation<P>(var child) -> not(child.map(mapper));
             case Graph<P>(var target, var body) -> new Graph<>(target, body.map(mapper));
             case Optional<P>(var body) -> new Optional<>(body.map(mapper));
+            case Service<P>(var target, var silent, var body) -> new Service<>(target, silent, body.map(mapper));
         };
     }
 
@@ -139,6 +147,7 @@ sealed interface SoqlCondition<P> {
             case Negation<P>(var child) -> child.predicates();
             case Graph<P>(var ignored, var body) -> body.predicates();
             case Optional<P>(var body) -> body.predicates();
+            case Service<P>(var ignored, var silent, var body) -> body.predicates();
         };
     }
 }

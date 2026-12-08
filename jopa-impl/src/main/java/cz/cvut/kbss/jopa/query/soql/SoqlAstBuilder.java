@@ -102,6 +102,9 @@ final class SoqlAstBuilder {
     }
 
     private SoqlCondition<SoqlPredicate> primary(SoqlParser.ConditionalPrimaryContext ctx) {
+        if (ctx.serviceExpression() != null) {
+            return service(ctx.serviceExpression());
+        }
         if (ctx.optionalExpression() != null) {
             return new SoqlCondition.Optional<>(condition(required(ctx.optionalExpression().conditionalExpression(), ctx)));
         }
@@ -112,6 +115,13 @@ final class SoqlAstBuilder {
             return condition(ctx.conditionalExpression());
         }
         return predicate(required(ctx.simpleConditionalExpression(), ctx));
+    }
+
+    private SoqlCondition<SoqlPredicate> service(SoqlParser.ServiceExpressionContext ctx) {
+        final String target = ctx.iri() != null ? ctx.iri().getText() :
+                              SoqlVariables.parameter(parameterName(required(ctx.inputParameter(), ctx)));
+        return new SoqlCondition.Service<>(target, ctx.SILENT() != null,
+                condition(required(ctx.conditionalExpression(), ctx)));
     }
 
     private SoqlCondition<SoqlPredicate> graph(SoqlParser.GraphExpressionContext ctx) {

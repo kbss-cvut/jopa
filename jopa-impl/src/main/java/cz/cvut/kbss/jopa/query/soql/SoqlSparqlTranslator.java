@@ -118,6 +118,11 @@ final class SoqlSparqlTranslator {
                         .append("} ");
                     hasNestedGroups = true;
                 }
+                case SoqlCondition.Service<Restriction>(var target, var silent, var scope) -> {
+                    body.append("SERVICE ").append(silent ? "SILENT " : "").append(target).append(" { ")
+                        .append(renderGroup(scope, Set.of(), false)).append("} ");
+                    hasNestedGroups = true;
+                }
                 case SoqlCondition.Optional<Restriction>(var scope) -> {
                     body.append("OPTIONAL { ").append(renderGroup(scope, Set.of(), false)).append("} ");
                     hasOptional = true;
