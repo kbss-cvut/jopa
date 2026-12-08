@@ -770,11 +770,11 @@ public abstract class CriteriaRunner extends BaseQueryRunner {
 
     @Test
     public void testSupportGraphToRestrictPatternToNamedGraph() throws Exception {
-        final URI subject = Generators.generateUri();
+        final OWLClassA sample = QueryTestEnvironment.getData(OWLClassA.class).getFirst();
+        final URI subject = sample.getUri();
         final URI graph = Generators.generateUri();
-        final String graphValue = "named-graph-only-value";
+        final String graphValue = sample.getStringAttribute();
         persistTestData(Set.of(
-                new Quad(subject, URI.create(RDF.TYPE), URI.create(Vocabulary.C_OWL_CLASS_A), graph),
                 new Quad(subject, URI.create(Vocabulary.P_A_STRING_ATTRIBUTE), graphValue, "en", graph)
         ), getEntityManager());
 
