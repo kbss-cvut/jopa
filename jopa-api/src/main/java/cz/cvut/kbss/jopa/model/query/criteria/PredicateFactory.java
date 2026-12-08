@@ -330,6 +330,57 @@ public interface PredicateFactory {
     Predicate optional(Predicate... restrictions);
 
     /**
+     * Creates a predicate evaluating the specified restrictions at the SPARQL service identified by the specified IRI.
+     *
+     * @param iri          service endpoint IRI, using a supported identifier type
+     * @param restrictions one or more restrictions to evaluate at the service
+     * @return service predicate
+     * @throws IllegalArgumentException If the IRI has an unsupported identifier type or the restrictions array is null
+     *                                  or empty
+     * @throws NullPointerException     If the IRI is null
+     */
+    Predicate service(Object iri, Predicate... restrictions);
+
+    /**
+     * Creates a predicate evaluating the specified restrictions at the SPARQL service identified by the specified
+     * parameter.
+     *
+     * @param iri          parameter identifying the service endpoint
+     * @param restrictions one or more restrictions to evaluate at the service
+     * @param <X>          type of the service endpoint parameter
+     * @return service predicate
+     * @throws IllegalArgumentException If the restrictions array is null or empty
+     * @throws NullPointerException     If the endpoint parameter is null
+     */
+    <X> Predicate service(ParameterExpression<X> iri, Predicate... restrictions);
+
+    /**
+     * Creates a predicate evaluating the specified restrictions at the SPARQL service identified by the specified IRI,
+     * suppressing service evaluation failures.
+     *
+     * @param iri          service endpoint IRI, using a supported identifier type
+     * @param restrictions one or more restrictions to evaluate at the service
+     * @return silent service predicate
+     * @throws IllegalArgumentException If the IRI has an unsupported identifier type or the restrictions array is null
+     *                                  or empty
+     * @throws NullPointerException     If the IRI is null
+     */
+    Predicate serviceSilent(Object iri, Predicate... restrictions);
+
+    /**
+     * Creates a predicate evaluating the specified restrictions at the SPARQL service identified by the specified
+     * parameter, suppressing service evaluation failures.
+     *
+     * @param iri          parameter identifying the service endpoint
+     * @param restrictions one or more restrictions to evaluate at the service
+     * @param <X>          type of the service endpoint parameter
+     * @return silent service predicate
+     * @throws IllegalArgumentException If the restrictions array is null or empty
+     * @throws NullPointerException     If the endpoint parameter is null
+     */
+    <X> Predicate serviceSilent(ParameterExpression<X> iri, Predicate... restrictions);
+
+    /**
      * Interface used to build in predicates.
      *
      * @param <T>

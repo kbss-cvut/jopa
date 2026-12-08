@@ -345,6 +345,34 @@ public class CriteriaBuilderImpl implements CriteriaBuilder {
         return new OptionalPredicateImpl(groupPatternRestrictions(restrictions), this);
     }
 
+    @Override
+    public Predicate service(Object iri, Predicate... restrictions) {
+        return servicePredicate(iri, false, restrictions);
+    }
+
+    @Override
+    public <X> Predicate service(ParameterExpression<X> iri, Predicate... restrictions) {
+        return new ServicePredicateImpl(Objects.requireNonNull(iri), false, groupPatternRestrictions(restrictions), this);
+    }
+
+    @Override
+    public Predicate serviceSilent(Object iri, Predicate... restrictions) {
+        return servicePredicate(iri, true, restrictions);
+    }
+
+    @Override
+    public <X> Predicate serviceSilent(ParameterExpression<X> iri, Predicate... restrictions) {
+        return new ServicePredicateImpl(Objects.requireNonNull(iri), true, groupPatternRestrictions(restrictions), this);
+    }
+
+    private Predicate servicePredicate(Object iri, boolean silent, Predicate... restrictions) {
+        Objects.requireNonNull(iri);
+        if (!IdentifierTransformer.isValidIdentifierType(iri.getClass())) {
+            throw new IllegalArgumentException("Invalid argument type. Expected one of " + PersistenceProperties.IDENTIFIER_TYPES + ", got " + iri.getClass());
+        }
+        return new ServicePredicateImpl(iri, silent, groupPatternRestrictions(restrictions), this);
+    }
+
     private Predicate groupPatternRestrictions(Predicate... restrictions) {
         if (restrictions == null || restrictions.length == 0) {
             throw new IllegalArgumentException("At least one restriction must be specified.");

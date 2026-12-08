@@ -104,6 +104,10 @@ public class SoqlConstants {
 
     public static final String OPTIONAL = "OPTIONAL";
 
+    public static final String SERVICE = "SERVICE";
+
+    public static final String SILENT = "SILENT";
+
     /**
      * SPARQL shortcut for {@code rdf:type} - {@code a}.
      */
