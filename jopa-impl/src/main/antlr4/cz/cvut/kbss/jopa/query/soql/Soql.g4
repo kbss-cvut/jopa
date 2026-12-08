@@ -55,6 +55,11 @@ conditionalPrimary
    | '(' conditionalExpression ')'
    | graphExpression
    | optionalExpression
+   | serviceExpression
+   ;
+
+serviceExpression
+   : SERVICE SILENT? (iri | inputParameter) '(' conditionalExpression ')'
    ;
 
 optionalExpression
@@ -203,6 +208,10 @@ GROUP: 'GROUP' ;
 GRAPH: 'GRAPH' ;
 
 OPTIONAL: 'OPTIONAL' ;
+
+SERVICE: 'SERVICE' ;
+
+SILENT: 'SILENT' ;
 
 ASC: 'ASC' ;
 

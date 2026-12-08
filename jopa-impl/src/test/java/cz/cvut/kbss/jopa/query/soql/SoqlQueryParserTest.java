@@ -508,24 +508,65 @@ public class SoqlQueryParserTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            "OPTIONAL (p.age > :age)|OPTIONAL { AGE FILTER (?pAge > ?age) }",
-            "p.age > :age AND OPTIONAL (p.age > :other)|AGE OPTIONAL { AGE FILTER (?pAge > ?other) } FILTER (?pAge > ?age)",
-            "OPTIONAL (p.age > :age) AND p.age > :other|OPTIONAL { AGE FILTER (?pAge > ?age) } AGE FILTER (?pAge > ?other)",
-            "OPTIONAL (p.age > :age AND p.age > :other)|OPTIONAL { AGE FILTER (?pAge > ?age && ?pAge > ?other) }",
-            "OPTIONAL (p.age > :age OR p.age > :other)|OPTIONAL { { AGE FILTER (?pAge > ?age) } UNION { AGE FILTER (?pAge > ?other) } }",
-            "OPTIONAL (OPTIONAL (p.age > :age))|OPTIONAL { OPTIONAL { AGE FILTER (?pAge > ?age) } }",
-            "GRAPH :g (OPTIONAL (p.age > :age))|GRAPH ?g { OPTIONAL { AGE FILTER (?pAge > ?age) } }",
-            "OPTIONAL (GRAPH :g (p.age > :age))|OPTIONAL { GRAPH ?g { AGE FILTER (?pAge > ?age) } }",
-            "NOT OPTIONAL (p.age > :age)|FILTER NOT EXISTS { OPTIONAL { AGE FILTER (?pAge > ?age) } }",
-            "OPTIONAL (p.age > :age) OR p.age > :other|{ ROOT OPTIONAL { AGE FILTER (?pAge > ?age) } } UNION { AGE FILTER (?pAge > ?other) }",
-            "OPTIONAL (NOT p.age > :age)|OPTIONAL { FILTER NOT EXISTS { AGE FILTER (?pAge > ?age) } }"
+            "OPTIONAL (p.age > :age)|OPTIONAL { AGE_BGP FILTER (?pAge > ?age) }",
+            "p.age > :age AND OPTIONAL (p.age > :other)|AGE_BGP OPTIONAL { AGE_BGP FILTER (?pAge > ?other) } FILTER (?pAge > ?age)",
+            "OPTIONAL (p.age > :age) AND p.age > :other|OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } AGE_BGP FILTER (?pAge > ?other)",
+            "OPTIONAL (p.age > :age AND p.age > :other)|OPTIONAL { AGE_BGP FILTER (?pAge > ?age && ?pAge > ?other) }",
+            "OPTIONAL (p.age > :age OR p.age > :other)|OPTIONAL { { AGE_BGP FILTER (?pAge > ?age) } UNION { AGE_BGP FILTER (?pAge > ?other) } }",
+            "OPTIONAL (OPTIONAL (p.age > :age))|OPTIONAL { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
+            "GRAPH :g (OPTIONAL (p.age > :age))|GRAPH ?g { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
+            "OPTIONAL (GRAPH :g (p.age > :age))|OPTIONAL { GRAPH ?g { AGE_BGP FILTER (?pAge > ?age) } }",
+            "NOT OPTIONAL (p.age > :age)|FILTER NOT EXISTS { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
+            "OPTIONAL (p.age > :age) OR p.age > :other|{ ROOT OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } } UNION { AGE_BGP FILTER (?pAge > ?other) }",
+            "OPTIONAL (NOT p.age > :age)|OPTIONAL { FILTER NOT EXISTS { AGE_BGP FILTER (?pAge > ?age) } }"
     }, delimiter = '|')
     void parseQuerySupportsOptional(String condition, String expectedBody) {
         final String root = "?x a " + strUri(Vocabulary.c_Person) + " . ";
         final String age = "?x " + strUri(Vocabulary.p_p_age) + " ?pAge . ";
-        parseAndAssertEquality("SELECT ?x WHERE { " + root + expectedBody.replace("ROOT ", root).replace("AGE ", age) + " }",
+        parseAndAssertEquality("SELECT ?x WHERE { " + root + expectedBody.replace("ROOT ", root).replace("AGE_BGP ", age) + " }",
                 "SELECT p FROM Person p WHERE " + condition);
         assertNotNull(sut.parseQuery("SELECT p FROM Person p WHERE " + condition).getParameter("age"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "SERVICE :endpoint (p.age > :age)|SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) }",
+            "SERVICE SILENT :endpoint (p.age > :age)|SERVICE SILENT ?endpoint { AGE_BGP FILTER (?pAge > ?age) }",
+            "SERVICE <http://example.org/sparql> (p.age > :age)|SERVICE <http://example.org/sparql> { AGE_BGP FILTER (?pAge > ?age) }",
+            "SERVICE SILENT <http://example.org/sparql> (p.age > :age)|SERVICE SILENT <http://example.org/sparql> { AGE_BGP FILTER (?pAge > ?age) }",
+            "p.age > :age AND SERVICE :endpoint (p.age > :other)|AGE_BGP SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?other) } FILTER (?pAge > ?age)",
+            "SERVICE :endpoint (p.age > :age) AND p.age > :other|SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) } AGE_BGP FILTER (?pAge > ?other)",
+            "SERVICE :endpoint (p.age > :age AND p.age > :other)|SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age && ?pAge > ?other) }",
+            "SERVICE SILENT :endpoint (p.age > :age OR p.age > :other)|SERVICE SILENT ?endpoint { { AGE_BGP FILTER (?pAge > ?age) } UNION { AGE_BGP FILTER (?pAge > ?other) } }",
+            "SERVICE :endpoint (SERVICE SILENT :inner (p.age > :age))|SERVICE ?endpoint { SERVICE SILENT ?inner { AGE_BGP FILTER (?pAge > ?age) } }",
+            "SERVICE :endpoint (GRAPH :g (p.age > :age))|SERVICE ?endpoint { GRAPH ?g { AGE_BGP FILTER (?pAge > ?age) } }",
+            "GRAPH :g (SERVICE SILENT :endpoint (p.age > :age))|GRAPH ?g { SERVICE SILENT ?endpoint { AGE_BGP FILTER (?pAge > ?age) } }",
+            "OPTIONAL (SERVICE :endpoint (p.age > :age))|OPTIONAL { SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) } }",
+            "SERVICE :endpoint (OPTIONAL (p.age > :age))|SERVICE ?endpoint { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
+            "NOT SERVICE SILENT :endpoint (p.age > :age)|FILTER NOT EXISTS { SERVICE SILENT ?endpoint { AGE_BGP FILTER (?pAge > ?age) } }",
+            "SERVICE :endpoint (p.age > :age) OR p.age > :other|{ SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) } } UNION { AGE_BGP FILTER (?pAge > ?other) }"
+    }, delimiter = '|')
+    void parseQuerySupportsService(String condition, String expectedBody) {
+        final String root = "?x a " + strUri(Vocabulary.c_Person) + " . ";
+        final String age = "?x " + strUri(Vocabulary.p_p_age) + " ?pAge . ";
+        parseAndAssertEquality("SELECT ?x WHERE { " + root + expectedBody.replace("AGE_BGP ", age) + " }",
+                "SELECT p FROM Person p WHERE " + condition);
+        final QueryHolder holder = sut.parseQuery("SELECT p FROM Person p WHERE " + condition);
+        assertNotNull(holder.getParameter("age"));
+        if (condition.contains(":endpoint")) {
+            assertNotNull(holder.getParameter("endpoint"));
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "SERVICE (p.age > :age)",
+            "SERVICE :endpoint ()",
+            "SERVICE SILENT SILENT :endpoint (p.age > :age)",
+            "SERVICE p.age (p.age > :age)"
+    })
+    void parseQueryRejectsInvalidService(String condition) {
+        assertThrows(SoqlException.class, () -> sut.parseQuery("SELECT p FROM Person p WHERE " + condition));
     }
 
     @Test
