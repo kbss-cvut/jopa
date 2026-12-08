@@ -46,6 +46,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -321,6 +323,247 @@ public class CriteriaQueryTranslateQueryTest {
                     "SELECT owlclassa FROM OWLClassA owlclassa USING <http://example.org/graph> " +
                             "WHERE owlclassa.stringAttribute = :generatedName0";
             assertEquals(expectedSoqlQuery, generatedSoqlQuery);
+        }
+    }
+
+    @Nested
+    class ServicePredicateTranslateTests {
+
+        private Predicate service(boolean silent, Object endpoint, Predicate... restrictions) {
+            return silent ? cb.serviceSilent(endpoint, restrictions) : cb.service(endpoint, restrictions);
+        }
+
+        private <X> Predicate service(boolean silent, ParameterExpression<X> endpoint, Predicate... restrictions) {
+            return silent ? cb.serviceSilent(endpoint, restrictions) : cb.service(endpoint, restrictions);
+        }
+
+        private static String keyword(boolean silent) {
+            return silent ? "SERVICE SILENT" : "SERVICE";
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void translateQuerySupportsServiceWithIri(boolean silent) {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(service(silent, URI.create("http://example.org/sparql"),
+                    cb.equal(root.getAttr("stringAttribute"), "value")));
+
+            assertEquals("SELECT owlclassa FROM OWLClassA owlclassa WHERE " + keyword(silent) +
+                            " <http://example.org/sparql> (owlclassa.stringAttribute = :generatedName0)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void translateQuerySupportsServiceWithStringIri(boolean silent) {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(service(silent, "http://example.org/sparql",
+                    cb.equal(root.getAttr("stringAttribute"), "value")));
+
+            assertEquals("SELECT owlclassa FROM OWLClassA owlclassa WHERE " + keyword(silent) +
+                            " <http://example.org/sparql> (owlclassa.stringAttribute = :generatedName0)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void translateQuerySupportsServiceWithParameter(boolean silent) {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(service(silent, cb.parameter(URI.class, "endpoint"),
+                    cb.equal(root.getAttr("stringAttribute"), cb.parameter(String.class, "value"))));
+
+            assertEquals("SELECT owlclassa FROM OWLClassA owlclassa WHERE " + keyword(silent) +
+                            " :endpoint (owlclassa.stringAttribute = :value)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void translateQuerySupportsServiceWithUnnamedParameter(boolean silent) {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(service(silent, cb.parameter(URI.class),
+                    cb.equal(root.getAttr("stringAttribute"), "value")));
+
+            assertEquals("SELECT owlclassa FROM OWLClassA owlclassa WHERE " + keyword(silent) +
+                            " :generatedName0 (owlclassa.stringAttribute = :generatedName1)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void translateQuerySupportsServiceWithMultipleRestrictions(boolean silent) {
+            CriteriaQueryImpl<OWLClassM> query = cb.createQuery(OWLClassM.class);
+            Root<OWLClassM> root = query.from(OWLClassM.class);
+            query.select(root).where(service(silent, cb.parameter(URI.class, "endpoint"),
+                    cb.equal(root.getAttr("booleanAttribute"), true), cb.greaterThan(root.getAttr("intAttribute"), 1)));
+
+            assertEquals("SELECT owlclassm FROM OWLClassM owlclassm WHERE " + keyword(silent) +
+                            " :endpoint (owlclassm.booleanAttribute = :generatedName0 AND owlclassm.intAttribute > :generatedName1)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void translateQuerySupportsServiceWithDisjunction(boolean silent) {
+            CriteriaQueryImpl<OWLClassM> query = cb.createQuery(OWLClassM.class);
+            Root<OWLClassM> root = query.from(OWLClassM.class);
+            query.select(root).where(service(silent, cb.parameter(URI.class, "endpoint"),
+                    cb.or(cb.equal(root.getAttr("booleanAttribute"), true), cb.greaterThan(root.getAttr("intAttribute"), 1))));
+
+            assertEquals("SELECT owlclassm FROM OWLClassM owlclassm WHERE " + keyword(silent) +
+                            " :endpoint (owlclassm.booleanAttribute = :generatedName0 OR owlclassm.intAttribute > :generatedName1)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void translateQuerySupportsServiceCombinedWithOtherRestrictions(boolean silent) {
+            CriteriaQueryImpl<OWLClassM> query = cb.createQuery(OWLClassM.class);
+            Root<OWLClassM> root = query.from(OWLClassM.class);
+            query.select(root).where(cb.equal(root.getAttr("booleanAttribute"), true),
+                    service(silent, cb.parameter(URI.class, "endpoint"), cb.greaterThan(root.getAttr("intAttribute"), 1)));
+
+            assertEquals("SELECT owlclassm FROM OWLClassM owlclassm WHERE owlclassm.booleanAttribute = :generatedName0 AND " +
+                            keyword(silent) + " :endpoint (owlclassm.intAttribute > :generatedName1)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void translateQuerySupportsServiceAsDisjunctionBranch(boolean silent) {
+            CriteriaQueryImpl<OWLClassM> query = cb.createQuery(OWLClassM.class);
+            Root<OWLClassM> root = query.from(OWLClassM.class);
+            query.select(root).where(cb.or(cb.equal(root.getAttr("booleanAttribute"), true),
+                    service(silent, cb.parameter(URI.class, "endpoint"), cb.greaterThan(root.getAttr("intAttribute"), 1))));
+
+            assertEquals("SELECT owlclassm FROM OWLClassM owlclassm WHERE owlclassm.booleanAttribute = :generatedName0 OR " +
+                            keyword(silent) + " :endpoint (owlclassm.intAttribute > :generatedName1)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void translateQuerySupportsNestedServices(boolean silent) {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(service(silent, cb.parameter(URI.class, "endpoint"),
+                    service(!silent, cb.parameter(URI.class, "inner"), cb.equal(root.getAttr("stringAttribute"), "value"))));
+
+            assertEquals("SELECT owlclassa FROM OWLClassA owlclassa WHERE " + keyword(silent) + " :endpoint (" +
+                            keyword(!silent) + " :inner (owlclassa.stringAttribute = :generatedName0))",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void translateQuerySupportsGraphInsideService(boolean silent) {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(service(silent, cb.parameter(URI.class, "endpoint"),
+                    cb.graph(cb.parameter(URI.class, "g"), cb.equal(root.getAttr("stringAttribute"), "value"))));
+
+            assertEquals("SELECT owlclassa FROM OWLClassA owlclassa WHERE " + keyword(silent) +
+                            " :endpoint (GRAPH :g (owlclassa.stringAttribute = :generatedName0))",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void translateQuerySupportsServiceInsideGraph(boolean silent) {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(cb.graph(cb.parameter(URI.class, "g"),
+                    service(silent, cb.parameter(URI.class, "endpoint"), cb.equal(root.getAttr("stringAttribute"), "value"))));
+
+            assertEquals("SELECT owlclassa FROM OWLClassA owlclassa WHERE GRAPH :g (" + keyword(silent) +
+                            " :endpoint (owlclassa.stringAttribute = :generatedName0))",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void translateQuerySupportsOptionalInsideService(boolean silent) {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(service(silent, cb.parameter(URI.class, "endpoint"),
+                    cb.optional(cb.equal(root.getAttr("stringAttribute"), "value"))));
+
+            assertEquals("SELECT owlclassa FROM OWLClassA owlclassa WHERE " + keyword(silent) +
+                            " :endpoint (OPTIONAL (owlclassa.stringAttribute = :generatedName0))",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void translateQuerySupportsServiceInsideOptional(boolean silent) {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(cb.optional(service(silent, cb.parameter(URI.class, "endpoint"),
+                    cb.equal(root.getAttr("stringAttribute"), "value"))));
+
+            assertEquals("SELECT owlclassa FROM OWLClassA owlclassa WHERE OPTIONAL (" + keyword(silent) +
+                            " :endpoint (owlclassa.stringAttribute = :generatedName0))",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void translateQueryNegatesServiceAsWhole(boolean silent) {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            query.select(root).where(cb.not(service(silent, cb.parameter(URI.class, "endpoint"),
+                    cb.equal(root.getAttr("stringAttribute"), "value"))));
+
+            assertEquals("SELECT owlclassa FROM OWLClassA owlclassa WHERE NOT " + keyword(silent) +
+                            " :endpoint (owlclassa.stringAttribute = :generatedName0)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void translateQueryNegatesServiceInsideCompoundPredicate(boolean silent) {
+            CriteriaQueryImpl<OWLClassM> query = cb.createQuery(OWLClassM.class);
+            Root<OWLClassM> root = query.from(OWLClassM.class);
+            query.select(root).where(cb.not(cb.and(cb.equal(root.getAttr("booleanAttribute"), true),
+                    service(silent, cb.parameter(URI.class, "endpoint"), cb.greaterThan(root.getAttr("intAttribute"), 1)))));
+
+            assertEquals("SELECT owlclassm FROM OWLClassM owlclassm WHERE owlclassm.booleanAttribute <> :generatedName0 OR NOT " +
+                            keyword(silent) + " :endpoint (owlclassm.intAttribute > :generatedName1)",
+                    query.translateQuery(criteriaParameterFiller));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void serviceRejectsInvalidEndpointType(boolean silent) {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            assertThrows(IllegalArgumentException.class,
+                    () -> service(silent, 578, cb.equal(root.getAttr("stringAttribute"), "value")));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void serviceRejectsMissingRestrictions(boolean silent) {
+            assertThrows(IllegalArgumentException.class, () -> service(silent, URI.create("http://example.org/sparql")));
+            assertThrows(IllegalArgumentException.class, () -> service(silent, cb.parameter(URI.class, "endpoint")));
+            assertThrows(IllegalArgumentException.class,
+                    () -> service(silent, URI.create("http://example.org/sparql"), (Predicate[]) null));
+            assertThrows(IllegalArgumentException.class,
+                    () -> service(silent, cb.parameter(URI.class, "endpoint"), (Predicate[]) null));
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void serviceRejectsNullEndpoint(boolean silent) {
+            CriteriaQueryImpl<OWLClassA> query = cb.createQuery(OWLClassA.class);
+            Root<OWLClassA> root = query.from(OWLClassA.class);
+            final Predicate restriction = cb.equal(root.getAttr("stringAttribute"), "value");
+            assertThrows(NullPointerException.class, () -> service(silent, (Object) null, restriction));
+            assertThrows(NullPointerException.class, () -> service(silent, (ParameterExpression<URI>) null, restriction));
         }
     }
 
