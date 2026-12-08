@@ -102,6 +102,8 @@ public class SoqlConstants {
      */
     public static final String GRAPH = "GRAPH";
 
+    public static final String OPTIONAL = "OPTIONAL";
+
     /**
      * SPARQL shortcut for {@code rdf:type} - {@code a}.
      */
