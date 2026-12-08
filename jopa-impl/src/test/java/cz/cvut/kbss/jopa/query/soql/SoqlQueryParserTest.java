@@ -523,7 +523,8 @@ public class SoqlQueryParserTest {
     void parseQuerySupportsOptional(String condition, String expectedBody) {
         final String root = "?x a " + strUri(Vocabulary.c_Person) + " . ";
         final String age = "?x " + strUri(Vocabulary.p_p_age) + " ?pAge . ";
-        parseAndAssertEquality("SELECT ?x WHERE { " + root + expectedBody.replace("ROOT ", root).replace("AGE_BGP ", age) + " }",
+        parseAndAssertEquality("SELECT ?x WHERE { " + root + expectedBody.replace("ROOT ", root)
+                                                                         .replace("AGE_BGP ", age) + " }",
                 "SELECT p FROM Person p WHERE " + condition);
         assertNotNull(sut.parseQuery("SELECT p FROM Person p WHERE " + condition).getParameter("age"));
     }
@@ -1481,6 +1482,15 @@ public class SoqlQueryParserTest {
         final String expectedSparql =
                 "ASK FROM <http://example.org/people> WHERE { ?x a " + strUri(Vocabulary.c_Person) +
                         " . ?x " + strUri(Vocabulary.p_p_username) + " ?uname . }";
+        parseAndAssertEquality(expectedSparql, soql);
+    }
+
+    @Test
+    void parseQueryHandlesLessThanAndGreaterThan() {
+        final String soql = "ASK FROM Person p WHERE p.age < :min OR p.age > :max";
+        final String expectedSparql = "ASK WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(
+                Vocabulary.p_p_age) + " ?pAge . FILTER (?pAge < ?min) } UNION { ?x " + strUri(
+                Vocabulary.p_p_age) + " ?pAge . FILTER (?pAge > ?max) } }";
         parseAndAssertEquality(expectedSparql, soql);
     }
 }
