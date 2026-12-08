@@ -213,6 +213,25 @@ public abstract class SoqlRunner extends BaseQueryRunner {
         assertThat(result, containsSameEntities(expected));
     }
 
+    @Test
+    public void testDisjunctionOverSameAttributeReturnsEachMatchingEntityOnce() {
+        // Overlapping ranges, so entities in [b, a] match both branches
+        final int a = 6;
+        final int b = 3;
+        final List<OWLClassT> expected = QueryTestEnvironment.getData(OWLClassT.class).stream()
+                                                             .filter(t -> t.getIntAttribute() < a ||
+                                                                     t.getIntAttribute() > b)
+                                                             .toList();
+        final List<OWLClassT> result = getEntityManager().createQuery(
+                                                                 "SELECT t FROM OWLClassT t WHERE t.intAttribute < :a OR t.intAttribute > :b",
+                                                                 OWLClassT.class)
+                                                         .setParameter("a", a)
+                                                         .setParameter("b", b)
+                                                         .getResultList();
+        assertEquals(expected.size(), result.size());
+        assertThat(result, containsSameEntities(expected));
+    }
+
     @ParameterizedTest
     @CsvSource(value = {
             "OPTIONAL (t.intAttribute > :limit)|0",
@@ -254,15 +273,19 @@ public abstract class SoqlRunner extends BaseQueryRunner {
         final OWLClassA sample = QueryTestEnvironment.getData(OWLClassA.class).getFirst();
         persistTestData(Set.of(new Quad(sample.getUri(), URI.create(Vocabulary.P_A_STRING_ATTRIBUTE),
                 sample.getStringAttribute(), "en", graph)), getEntityManager());
-        final List<OWLClassA> expected = getEntityManager().createQuery("SELECT a FROM OWLClassA a", OWLClassA.class)
-                                                         .getResultList();
-        final List<OWLClassA> result = getEntityManager().createQuery(
-                "SELECT a FROM OWLClassA a WHERE OPTIONAL (GRAPH :graph (a.stringAttribute = :value))",
-                OWLClassA.class).setParameter("graph", graph)
-                                                       .setParameter("value", sample.getStringAttribute(), "en")
-                                                       .getResultList();
-        assertEquals(expected.size(), result.size());
-        assertThat(result, containsSameEntities(expected));
+        try {
+            final List<OWLClassA> expected = getEntityManager().createQuery("SELECT a FROM OWLClassA a", OWLClassA.class)
+                                                             .getResultList();
+            final List<OWLClassA> result = getEntityManager().createQuery(
+                    "SELECT a FROM OWLClassA a WHERE OPTIONAL (GRAPH :graph (a.stringAttribute = :value))",
+                    OWLClassA.class).setParameter("graph", graph)
+                                                           .setParameter("value", sample.getStringAttribute(), "en")
+                                                           .getResultList();
+            assertEquals(expected.size(), result.size());
+            assertThat(result, containsSameEntities(expected));
+        } finally {
+            dataAccessor.clear(Set.of(graph), getEntityManager());
+        }
     }
 
     @Test
