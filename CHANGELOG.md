@@ -1,28 +1,48 @@
 # JOPA - Change Log
 
+### 3.1.0 - 2026-12-09
+
+- Add support for SPARQL `FROM`/`FROM NAMED` to SOQL/Criteria API (realized with `USING`/`USING NAMED`) (Enhancement
+  #511).
+- Add support for SPARQL `GRAPH` to SOQL/Criteria API (Enhancement #510).
+- Add support for SPARQL `OPTIONAL` to SOQL/Criteria API (Enhancement #218).
+- Add support for SPARQL `SERVICE`/`SERVICE SILENT` to SOQL/Criteria API (Enhancement 290).
+    - Note that this does not imply support for _federated entities_, data locality is still assumed for entities.
+      Remote data can be read via the service calls, but any updates will be applied locally.
+- Fix an issue with removal of unmapped properties when an entity is removed in RDF4J driver (Bug #310).
+- Fix greedy parsing of IRIs in SOQL (Bug #514).
+- Dependency updates: Jena 6.3.0
+
 ### 3.0.1 - 2026-11-11
 
-- Fix an issue with RDF list terminal node (`rdf:nil`) being persisted into default instead of target context (Bug #502).
+- Fix an issue with RDF list terminal node (`rdf:nil`) being persisted into default instead of target context (Bug
+  #502).
 - Ensure annotation properties can be mapped to RDF collections and containers (Bug #504).
 
 ### 3.0.0 - 2026-11-02
 
 - Flatten `MultilingualString` - instead of wrapping a `Map` instance it now is a `Map` (Enhancement #488).
-  - **Breaking change**: removed the `MultilingualString.getValue` method as it is no longer needed to get the raw map representing the multilingual string. 
-- Add `REGEX` support to SOQL/Criteria API. SOQL/Criteria API `LIKE` now behaves like JPQL `LIKE` - it supports `%` and `_` as wildcards, any other Regex characters are escaped (Enhancement #492).
+    - **Breaking change**: removed the `MultilingualString.getValue` method as it is no longer needed to get the raw map
+      representing the multilingual string.
+- Add `REGEX` support to SOQL/Criteria API. SOQL/Criteria API `LIKE` now behaves like JPQL `LIKE` - it supports `%` and
+  `_` as wildcards, any other Regex characters are escaped (Enhancement #492).
 - Support using `TypesSpecification` in `isMember`/`isNotMember` in Criteria API (Enhancement #494).
 - Fix NPX when query returns blank nodes (Bug #495) - thanks to @XRafik for the PR.
 - Dependency updates: Jena 6.2.0, RDF4J 6.1.0.
-  - **Breaking change**: Minimum required Java version is now Java 25.
+    - **Breaking change**: Minimum required Java version is now Java 25.
 
 ### 2.12.5 - 2026-10-10
+
 - Fix na issue with updating unmapped properties losing existing value (Bug #490).
 - Minor performance improvements and refactoring.
 
 ### 2.12.4 - 2026-09-30
+
 - Support loading multilingual strings into typed unmapped properties (GH-484).
-  - `MultilingualString` is now always preferred over `LangString` in typed unmapped properties to prevent OntoDriver API leaking into the application.
-- Fix issues with handling multilingual strings as values of attributes whose Java type is `Object` (or a collection thereof) (Bug #482, Bug #483).
+    - `MultilingualString` is now always preferred over `LangString` in typed unmapped properties to prevent OntoDriver
+      API leaking into the application.
+- Fix issues with handling multilingual strings as values of attributes whose Java type is `Object` (or a collection
+  thereof) (Bug #482, Bug #483).
 
 ### 2.12.3 - 2026-09-18
 

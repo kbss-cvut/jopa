@@ -32,7 +32,8 @@ class RdfContainerTriplePatternEnhancerTest {
     void enhanceDoesNotGenerateInvalidSparqlVariableNames() {
         final RdfContainerTriplePatternEnhancer sut = new RdfContainerTriplePatternEnhancer();
         final String predicate = "?negative";
-        final List<String> result = sut.getTriplePatterns("?x", predicate, Generators.createIndividualIdentifier().toString());
+        final List<String> result = sut.getTriplePatterns("?x", predicate,
+                Generators.createIndividualIdentifier().toString(), new SoqlVariables("?x", "x"));
         result.forEach(tp -> {
             assertThat(tp, not(containsString("?rdfContainer-")));
             assertThat(tp, not(containsString("?hasElement-")));

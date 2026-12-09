@@ -4,9 +4,9 @@ start: querySentence EOF ;
 
 querySentence: selectStatement | askStatement ;
 
-selectStatement: selectClause fromClause whereClause? groupByClause? orderByClause? ;
+selectStatement: selectClause fromClause datasetClause? whereClause? groupByClause? orderByClause? ;
 
-askStatement: ASK fromClause whereClause? ;
+askStatement: ASK fromClause datasetClause? whereClause? ;
 
 singleValuedObjectPathExpression: simpleSubpath DOT singleValuedObjectField ;
 
@@ -28,6 +28,12 @@ joinClause: JOIN simpleSubpath IDENTIFICATION_VARIABLE ;
 
 entityName: IDENTIFICATION_VARIABLE ;
 
+datasetClause: graphClause+ ;
+
+graphClause: USING NAMED? (iri | inputParameter) ;
+
+iri: IRI_REF ;
+
 whereClause
     : WHERE conditionalExpression
     ;
@@ -41,7 +47,27 @@ conditionalTerm
    ;
 
 conditionalFactor
-   : (NOT)? simpleConditionalExpression
+   : (NOT)? conditionalPrimary
+   ;
+
+conditionalPrimary
+   : simpleConditionalExpression
+   | '(' conditionalExpression ')'
+   | graphExpression
+   | optionalExpression
+   | serviceExpression
+   ;
+
+serviceExpression
+   : SERVICE SILENT? (iri | inputParameter) '(' conditionalExpression ')'
+   ;
+
+optionalExpression
+   : OPTIONAL '(' conditionalExpression ')'
+   ;
+
+graphExpression
+   : GRAPH (iri | inputParameter) '(' conditionalExpression ')'
    ;
 
 simpleConditionalExpression
@@ -179,6 +205,14 @@ ORDER: 'ORDER' ;
 
 GROUP: 'GROUP' ;
 
+GRAPH: 'GRAPH' ;
+
+OPTIONAL: 'OPTIONAL' ;
+
+SERVICE: 'SERVICE' ;
+
+SILENT: 'SILENT' ;
+
 ASC: 'ASC' ;
 
 DESC: 'DESC' ;
@@ -192,6 +226,10 @@ LIKE: 'LIKE' ;
 IN: 'IN' ;
 
 MEMBER: 'MEMBER' ;
+
+USING: 'USING' ;
+
+NAMED: 'NAMED' ;
 
 EQUAL: '=' ;
 NOT_EQUAL: '<>' | '!=' ;
@@ -211,6 +249,8 @@ FALSE: 'FALSE';
 IDENTIFICATION_VARIABLE: (LOWERCASE | UPPERCASE | '_') (LOWERCASE | UPPERCASE | DIGIT | '_')* ;
 
 STRING_LITERAL: QMARK ~["\r\n]* QMARK | SQUOTE ~['\r\n]* SQUOTE ;
+
+IRI_REF: '<' ~[<>"{}|^`\\\u0000-\u0020]* '>' ;
 
 INT_LITERAL: DIGIT+;
 

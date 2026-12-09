@@ -18,6 +18,7 @@
 package cz.cvut.kbss.jopa.query.criteria;
 
 import cz.cvut.kbss.jopa.model.CriteriaQueryImpl;
+import cz.cvut.kbss.jopa.model.PersistenceProperties;
 import cz.cvut.kbss.jopa.model.metamodel.Metamodel;
 import cz.cvut.kbss.jopa.model.query.criteria.CriteriaBuilder;
 import cz.cvut.kbss.jopa.model.query.criteria.Expression;
@@ -51,9 +52,11 @@ import cz.cvut.kbss.jopa.query.criteria.expressions.OrderImpl;
 import cz.cvut.kbss.jopa.query.criteria.expressions.ParameterExpressionImpl;
 import cz.cvut.kbss.jopa.query.criteria.expressions.RegexFunction;
 import cz.cvut.kbss.jopa.query.criteria.expressions.UpperFunction;
+import cz.cvut.kbss.jopa.utils.IdentifierTransformer;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Objects;
 
 public class CriteriaBuilderImpl implements CriteriaBuilder {
 
@@ -320,6 +323,61 @@ public class CriteriaBuilderImpl implements CriteriaBuilder {
         In<T> inExpression = new ExpressionInImpl<>(expression, this);
         inExpression.not();
         return inExpression;
+    }
+
+    @Override
+    public Predicate graph(Object iri, Predicate... restrictions) {
+        Objects.requireNonNull(iri);
+        if (!IdentifierTransformer.isValidIdentifierType(iri.getClass())) {
+            throw new IllegalArgumentException("Invalid argument type. Expected one of " + PersistenceProperties.IDENTIFIER_TYPES + ", got " + iri.getClass());
+        }
+        return new GraphPredicateImpl(iri, groupPatternRestrictions(restrictions), this);
+    }
+
+    @Override
+    public <X> Predicate graph(ParameterExpression<X> iri, Predicate... restrictions) {
+        Objects.requireNonNull(iri);
+        return new GraphPredicateImpl(iri, groupPatternRestrictions(restrictions), this);
+    }
+
+    @Override
+    public Predicate optional(Predicate... restrictions) {
+        return new OptionalPredicateImpl(groupPatternRestrictions(restrictions), this);
+    }
+
+    @Override
+    public Predicate service(Object iri, Predicate... restrictions) {
+        return servicePredicate(iri, false, restrictions);
+    }
+
+    @Override
+    public <X> Predicate service(ParameterExpression<X> iri, Predicate... restrictions) {
+        return new ServicePredicateImpl(Objects.requireNonNull(iri), false, groupPatternRestrictions(restrictions), this);
+    }
+
+    @Override
+    public Predicate serviceSilent(Object iri, Predicate... restrictions) {
+        return servicePredicate(iri, true, restrictions);
+    }
+
+    @Override
+    public <X> Predicate serviceSilent(ParameterExpression<X> iri, Predicate... restrictions) {
+        return new ServicePredicateImpl(Objects.requireNonNull(iri), true, groupPatternRestrictions(restrictions), this);
+    }
+
+    private Predicate servicePredicate(Object iri, boolean silent, Predicate... restrictions) {
+        Objects.requireNonNull(iri);
+        if (!IdentifierTransformer.isValidIdentifierType(iri.getClass())) {
+            throw new IllegalArgumentException("Invalid argument type. Expected one of " + PersistenceProperties.IDENTIFIER_TYPES + ", got " + iri.getClass());
+        }
+        return new ServicePredicateImpl(iri, silent, groupPatternRestrictions(restrictions), this);
+    }
+
+    private Predicate groupPatternRestrictions(Predicate... restrictions) {
+        if (restrictions == null || restrictions.length == 0) {
+            throw new IllegalArgumentException("At least one restriction must be specified.");
+        }
+        return and(restrictions);
     }
 
     @Override

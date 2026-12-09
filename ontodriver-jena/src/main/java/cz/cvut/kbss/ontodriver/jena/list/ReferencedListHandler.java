@@ -31,8 +31,10 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.apache.jena.rdf.model.ResourceFactory.createProperty;
 import static org.apache.jena.rdf.model.ResourceFactory.createResource;
@@ -71,10 +73,11 @@ public class ReferencedListHandler {
         final Property hasNext = createProperty(descriptor.getNextNode().getIdentifier().toString());
         final Property hasContent = createProperty(descriptor.getNodeContent().getIdentifier().toString());
         final String context = descriptor.getContext() != null ? descriptor.getContext().toString() : null;
+        final Set<Resource> allocated = new HashSet<>();
         for (; i < descriptor.getValues().size(); i++) {
             lastNode =
                     appendNode(lastNode, descriptor.getValues().get(i), i == 0 ? hasList : hasNext, hasContent, context,
-                            toAdd, descriptor, i);
+                            toAdd, descriptor, i, allocated);
         }
         if (i > 0) {
             createNilTerminal(lastNode, hasNext, descriptor).ifPresent(toAdd::add);
@@ -88,8 +91,8 @@ public class ReferencedListHandler {
 
     private <V> Resource appendNode(Resource previousNode, V value, Property link, Property hasContent,
                                     String context, List<Statement> statements,
-                                    ReferencedListValueDescriptor<V> descriptor, int index) {
-        final Resource node = generateNewListNode(descriptor.getListOwner().getIdentifier(), context, index);
+                                    ReferencedListValueDescriptor<V> descriptor, int index, Set<Resource> allocated) {
+        final Resource node = generateNewListNode(descriptor.getListOwner().getIdentifier(), context, index, allocated);
         statements.add(createStatement(previousNode, link, node));
         statements.addAll(ListElementStorageHelper.toRdfNodes(value, descriptor.getNodeContent())
                                                   .map(n -> createStatement(node, hasContent, n))
@@ -97,14 +100,14 @@ public class ReferencedListHandler {
         return node;
     }
 
-    private Resource generateNewListNode(URI baseUri, String context, int index) {
+    private Resource generateNewListNode(URI baseUri, String context, int index, Set<Resource> allocated) {
         Resource node;
         Collection<Statement> statements;
         do {
             node = createResource(baseUri.toString() + "-SEQ_" + index++);
             statements = connector
                     .find(node, null, null, context != null ? Collections.singleton(context) : Collections.emptySet());
-        } while (!statements.isEmpty());
+        } while (!statements.isEmpty() || !allocated.add(node));
         return node;
     }
 

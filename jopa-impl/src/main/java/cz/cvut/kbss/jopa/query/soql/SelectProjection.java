@@ -9,16 +9,4 @@ package cz.cvut.kbss.jopa.query.soql;
  * @param aggregateDistinct whether {@code DISTINCT} is present inside the aggregate argument
  */
 record SelectProjection(AggregateFunction aggregateFunction, boolean distinct, boolean aggregateDistinct) {
-
-    SelectProjection withAggregateFunction(AggregateFunction fn) {
-        return new SelectProjection(fn, distinct, aggregateDistinct);
-    }
-
-    SelectProjection withDistinct(boolean value) {
-        return new SelectProjection(aggregateFunction, value, aggregateDistinct);
-    }
-
-    SelectProjection withAggregateDistinct(boolean value) {
-        return new SelectProjection(aggregateFunction, distinct, value);
-    }
 }

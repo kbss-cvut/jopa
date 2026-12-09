@@ -273,7 +273,7 @@ public class SoqlQueryParserTest {
     public void testParseFindByMultipleNotAndNotQuery() {
         final String soqlQuery = "SELECT p FROM Person p WHERE NOT p.username = :username AND NOT p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(4, holder.getParameters().size());
@@ -293,7 +293,7 @@ public class SoqlQueryParserTest {
     public void testParseFindByMultipleNotOrQuery() {
         final String soqlQuery = "SELECT p FROM Person p WHERE NOT p.username = :username OR p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } UNION { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } UNION { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(4, holder.getParameters().size());
@@ -303,7 +303,7 @@ public class SoqlQueryParserTest {
     public void testParseFindByMultipleOrNotQuery() {
         final String soqlQuery = "SELECT p FROM Person p WHERE p.username = :username OR NOT p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } UNION { FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } UNION { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(4, holder.getParameters().size());
@@ -313,7 +313,7 @@ public class SoqlQueryParserTest {
     public void testParseFindByMultipleNotOrNotQuery() {
         final String soqlQuery = "SELECT p FROM Person p WHERE NOT p.username = :username OR NOT p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } UNION { FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } UNION { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(4, holder.getParameters().size());
@@ -379,7 +379,7 @@ public class SoqlQueryParserTest {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE p.phone.number = :phoneNumber AND p.gender = :gender OR NOT p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x <" + Vocabulary.p_p_hasPhone + "> ?phone . ?phone <" + Vocabulary.p_p_phoneNumber + "> ?phoneNumber . ?x <" + Vocabulary.p_p_gender + "> ?gender . } UNION { FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x <" + Vocabulary.p_p_hasPhone + "> ?phone . ?phone <" + Vocabulary.p_p_phoneNumber + "> ?phoneNumber . ?x <" + Vocabulary.p_p_gender + "> ?gender . } UNION { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(6, holder.getParameters().size());
@@ -390,7 +390,7 @@ public class SoqlQueryParserTest {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE NOT p.username = :username AND NOT p.gender = :gender OR p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . ?x <" + Vocabulary.p_p_gender + "> ?gender . } } UNION { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_gender + "> ?gender . } } UNION { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(5, holder.getParameters().size());
@@ -401,7 +401,7 @@ public class SoqlQueryParserTest {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE p.username = :username AND NOT p.gender = :gender OR NOT p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(Vocabulary.p_p_username) + " ?username . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_gender + "> ?gender . } } UNION { FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(Vocabulary.p_p_username) + " ?username . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_gender + "> ?gender . } } UNION { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(5, holder.getParameters().size());
@@ -412,7 +412,7 @@ public class SoqlQueryParserTest {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE NOT p.username = :username AND p.gender = :gender OR NOT p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x <" + Vocabulary.p_p_gender + "> ?gender . FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } UNION { FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x <" + Vocabulary.p_p_gender + "> ?gender . FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } UNION { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(5, holder.getParameters().size());
@@ -467,7 +467,7 @@ public class SoqlQueryParserTest {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE NOT p.username = :username AND NOT p.gender = :gender AND p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . ?x " + strUri(Vocabulary.p_p_age) + " ?pAge . FILTER (?pAge > ?age) FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . ?x <" + Vocabulary.p_p_gender + "> ?gender . } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . ?x " + strUri(Vocabulary.p_p_age) + " ?pAge . FILTER (?pAge > ?age) FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_gender + "> ?gender . } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(5, holder.getParameters().size());
@@ -478,7 +478,7 @@ public class SoqlQueryParserTest {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE p.username = :username AND NOT p.gender = :gender AND NOT p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . ?x " + strUri(Vocabulary.p_p_username) + " ?username . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_gender + "> ?gender . ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . ?x " + strUri(Vocabulary.p_p_username) + " ?username . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_gender + "> ?gender . } FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(5, holder.getParameters().size());
@@ -489,7 +489,7 @@ public class SoqlQueryParserTest {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE NOT p.username = :username AND p.gender = :gender AND NOT p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . ?x <" + Vocabulary.p_p_gender + "> ?gender . FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . ?x <" + Vocabulary.p_p_gender + "> ?gender . FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(5, holder.getParameters().size());
@@ -500,10 +500,188 @@ public class SoqlQueryParserTest {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE NOT p.username = :username AND NOT p.gender = :gender AND NOT p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . ?x <" + Vocabulary.p_p_gender + "> ?gender . ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_gender + "> ?gender . } FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(5, holder.getParameters().size());
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "OPTIONAL (p.age > :age);OPTIONAL { AGE_BGP FILTER (?pAge > ?age) }",
+            "p.age > :age AND OPTIONAL (p.age > :other);AGE_BGP OPTIONAL { AGE_BGP FILTER (?pAge > ?other) } FILTER (?pAge > ?age)",
+            "OPTIONAL (p.age > :age) AND p.age > :other;OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } AGE_BGP FILTER (?pAge > ?other)",
+            "OPTIONAL (p.age > :age AND p.age > :other);OPTIONAL { AGE_BGP FILTER (?pAge > ?age && ?pAge > ?other) }",
+            "OPTIONAL (p.age > :age OR p.age > :other);OPTIONAL { AGE_BGP FILTER (?pAge > ?age || ?pAge > ?other) }",
+            "OPTIONAL (OPTIONAL (p.age > :age));OPTIONAL { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
+            "GRAPH :g (OPTIONAL (p.age > :age));GRAPH ?g { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
+            "OPTIONAL (GRAPH :g (p.age > :age));OPTIONAL { GRAPH ?g { AGE_BGP FILTER (?pAge > ?age) } }",
+            "NOT OPTIONAL (p.age > :age);FILTER NOT EXISTS { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
+            "OPTIONAL (p.age > :age) OR p.age > :other;{ ROOT OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } } UNION { AGE_BGP FILTER (?pAge > ?other) }",
+            "OPTIONAL (NOT p.age > :age);OPTIONAL { FILTER NOT EXISTS { AGE_BGP FILTER (?pAge > ?age) } }"
+    }, delimiter = ';')
+    void parseQuerySupportsOptional(String condition, String expectedBody) {
+        final String root = "?x a " + strUri(Vocabulary.c_Person) + " . ";
+        final String age = "?x " + strUri(Vocabulary.p_p_age) + " ?pAge . ";
+        parseAndAssertEquality("SELECT ?x WHERE { " + root + expectedBody.replace("ROOT ", root)
+                                                                         .replace("AGE_BGP ", age) + " }",
+                "SELECT p FROM Person p WHERE " + condition);
+        assertNotNull(sut.parseQuery("SELECT p FROM Person p WHERE " + condition).getParameter("age"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "SERVICE :endpoint (p.age > :age);SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) }",
+            "SERVICE SILENT :endpoint (p.age > :age);SERVICE SILENT ?endpoint { AGE_BGP FILTER (?pAge > ?age) }",
+            "SERVICE <http://example.org/sparql> (p.age > :age);SERVICE <http://example.org/sparql> { AGE_BGP FILTER (?pAge > ?age) }",
+            "SERVICE SILENT <http://example.org/sparql> (p.age > :age);SERVICE SILENT <http://example.org/sparql> { AGE_BGP FILTER (?pAge > ?age) }",
+            "p.age > :age AND SERVICE :endpoint (p.age > :other);AGE_BGP SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?other) } FILTER (?pAge > ?age)",
+            "SERVICE :endpoint (p.age > :age) AND p.age > :other;SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) } AGE_BGP FILTER (?pAge > ?other)",
+            "SERVICE :endpoint (p.age > :age AND p.age > :other);SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age && ?pAge > ?other) }",
+            "SERVICE SILENT :endpoint (p.age > :age OR p.age > :other);SERVICE SILENT ?endpoint { AGE_BGP FILTER (?pAge > ?age || ?pAge > ?other) }",
+            "SERVICE :endpoint (SERVICE SILENT :inner (p.age > :age));SERVICE ?endpoint { SERVICE SILENT ?inner { AGE_BGP FILTER (?pAge > ?age) } }",
+            "SERVICE :endpoint (GRAPH :g (p.age > :age));SERVICE ?endpoint { GRAPH ?g { AGE_BGP FILTER (?pAge > ?age) } }",
+            "GRAPH :g (SERVICE SILENT :endpoint (p.age > :age));GRAPH ?g { SERVICE SILENT ?endpoint { AGE_BGP FILTER (?pAge > ?age) } }",
+            "OPTIONAL (SERVICE :endpoint (p.age > :age));OPTIONAL { SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) } }",
+            "SERVICE :endpoint (OPTIONAL (p.age > :age));SERVICE ?endpoint { OPTIONAL { AGE_BGP FILTER (?pAge > ?age) } }",
+            "NOT SERVICE SILENT :endpoint (p.age > :age);FILTER NOT EXISTS { SERVICE SILENT ?endpoint { AGE_BGP FILTER (?pAge > ?age) } }",
+            "SERVICE :endpoint (p.age > :age) OR p.age > :other;{ SERVICE ?endpoint { AGE_BGP FILTER (?pAge > ?age) } } UNION { AGE_BGP FILTER (?pAge > ?other) }"
+    }, delimiter = ';')
+    void parseQuerySupportsService(String condition, String expectedBody) {
+        final String root = "?x a " + strUri(Vocabulary.c_Person) + " . ";
+        final String age = "?x " + strUri(Vocabulary.p_p_age) + " ?pAge . ";
+        parseAndAssertEquality("SELECT ?x WHERE { " + root + expectedBody.replace("AGE_BGP ", age) + " }",
+                "SELECT p FROM Person p WHERE " + condition);
+        final QueryHolder holder = sut.parseQuery("SELECT p FROM Person p WHERE " + condition);
+        assertNotNull(holder.getParameter("age"));
+        if (condition.contains(":endpoint")) {
+            assertNotNull(holder.getParameter("endpoint"));
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "SERVICE (p.age > :age)",
+            "SERVICE :endpoint ()",
+            "SERVICE SILENT SILENT :endpoint (p.age > :age)",
+            "SERVICE p.age (p.age > :age)"
+    })
+    void parseQueryRejectsInvalidService(String condition) {
+        assertThrows(SoqlException.class, () -> sut.parseQuery("SELECT p FROM Person p WHERE " + condition));
+    }
+
+    @Test
+    public void testParseFindByGraphWithParameterTarget() {
+        final String soqlQuery = "SELECT p FROM Person p WHERE GRAPH :g (p.username = :username)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . GRAPH ?g { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } }";
+        final QueryHolder holder = sut.parseQuery(soqlQuery);
+        assertEquals(expectedSparqlQuery, holder.getQuery());
+        assertNotNull(holder.getParameter("g"));
+        assertNotNull(holder.getParameter("username"));
+    }
+
+    @Test
+    public void testParseFindByGraphWithIriTarget() {
+        final String soqlQuery = "SELECT p FROM Person p WHERE GRAPH <http://example.org/graph> (p.age > :age)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . GRAPH <http://example.org/graph> { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByPredicateConjoinedWithGraph() {
+        final String soqlQuery = "SELECT p FROM Person p WHERE p.gender = :gender AND GRAPH :g (p.username = :username)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . ?x <" + Vocabulary.p_p_gender + "> ?gender . GRAPH ?g { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByGraphAsDisjunctionBranch() {
+        final String soqlQuery = "SELECT p FROM Person p WHERE p.gender = :gender OR GRAPH :g (p.username = :username)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x <" + Vocabulary.p_p_gender + "> ?gender . } UNION { GRAPH ?g { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByGraphWithCompoundBody() {
+        final String soqlQuery =
+                "SELECT p FROM Person p WHERE GRAPH :g (p.username = :username AND p.age > :age)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . GRAPH ?g { ?x " + strUri(Vocabulary.p_p_username) + " ?username . ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByGraphWithDisjunctiveBody() {
+        final String soqlQuery =
+                "SELECT p FROM Person p WHERE GRAPH :g (p.gender = :gender OR p.age > :age)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . GRAPH ?g { { ?x <" + Vocabulary.p_p_gender + "> ?gender . } UNION { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByNestedGraph() {
+        final String soqlQuery =
+                "SELECT p FROM Person p WHERE GRAPH :g (GRAPH :g2 (p.username = :username))";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . GRAPH ?g { GRAPH ?g2 { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByNegatedGraph() {
+        final String soqlQuery = "SELECT p FROM Person p WHERE NOT GRAPH :g (p.username = :username)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { GRAPH ?g { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByConjunctionWithParenthesizedDisjunction() {
+        final String soqlQuery =
+                "SELECT p FROM Person p WHERE p.username = :username AND (p.gender = :gender OR p.age > :age)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . ?x " + strUri(Vocabulary.p_p_username) + " ?username . { ?x <" + Vocabulary.p_p_gender + "> ?gender . } UNION { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByParenthesizedDisjunctionConjoinedWithPredicate() {
+        final String soqlQuery =
+                "SELECT p FROM Person p WHERE (p.username = :username OR p.gender = :gender) AND p.age > :age";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } UNION { ?x <" + Vocabulary.p_p_gender + "> ?gender . } ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByNegatedParenthesizedDisjunction() {
+        final String soqlQuery =
+                "SELECT p FROM Person p WHERE NOT (p.username = :username OR p.gender = :gender)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } UNION { ?x <" + Vocabulary.p_p_gender + "> ?gender . } } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByRedundantParenthesesAroundSinglePredicate() {
+        final String soqlQuery = "SELECT p FROM Person p WHERE ((p.username = :username))";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . ?x " + strUri(Vocabulary.p_p_username) + " ?username . }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
+    }
+
+    @Test
+    public void testParseFindByParenthesizedDisjunctionsOnBothSidesOfConjunction() {
+        final String soqlQuery =
+                "SELECT p FROM Person p WHERE (p.username = :username OR p.gender = :gender) AND (p.age > :age OR p.username = :username2)";
+        final String expectedSparqlQuery =
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } UNION { ?x <" + Vocabulary.p_p_gender + "> ?gender . } { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } UNION { ?x " + strUri(Vocabulary.p_p_username) + " ?username2 . } }";
+        parseAndAssertEquality(expectedSparqlQuery, soqlQuery);
     }
 
     @Test
@@ -522,7 +700,7 @@ public class SoqlQueryParserTest {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE NOT p.username = :username OR p.gender = :gender OR p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } UNION { ?x <" + Vocabulary.p_p_gender + "> ?gender . } UNION { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } UNION { ?x <" + Vocabulary.p_p_gender + "> ?gender . } UNION { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(5, holder.getParameters().size());
@@ -533,7 +711,7 @@ public class SoqlQueryParserTest {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE p.username = :username OR NOT p.gender = :gender OR p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } UNION { FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_gender + "> ?gender . } } UNION { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } UNION { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_gender + "> ?gender . } } UNION { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(5, holder.getParameters().size());
@@ -544,7 +722,7 @@ public class SoqlQueryParserTest {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE p.username = :username OR p.gender = :gender OR NOT p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } UNION { ?x <" + Vocabulary.p_p_gender + "> ?gender . } UNION { FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } UNION { ?x <" + Vocabulary.p_p_gender + "> ?gender . } UNION { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(5, holder.getParameters().size());
@@ -555,7 +733,7 @@ public class SoqlQueryParserTest {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE NOT p.username = :username OR NOT p.gender = :gender OR p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } UNION { FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_gender + "> ?gender . } } UNION { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } UNION { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_gender + "> ?gender . } } UNION { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(5, holder.getParameters().size());
@@ -566,7 +744,7 @@ public class SoqlQueryParserTest {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE p.username = :username OR NOT p.gender = :gender OR NOT p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } UNION { FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_gender + "> ?gender . } } UNION { FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } UNION { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_gender + "> ?gender . } } UNION { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(5, holder.getParameters().size());
@@ -577,7 +755,7 @@ public class SoqlQueryParserTest {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE NOT p.username = :username OR p.gender = :gender OR NOT p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } UNION { ?x <" + Vocabulary.p_p_gender + "> ?gender . } UNION { FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } UNION { ?x <" + Vocabulary.p_p_gender + "> ?gender . } UNION { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(5, holder.getParameters().size());
@@ -588,10 +766,97 @@ public class SoqlQueryParserTest {
         final String soqlQuery =
                 "SELECT p FROM Person p WHERE NOT p.username = :username OR NOT p.gender = :gender OR NOT p.age > :age";
         final String expectedSparqlQuery =
-                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } UNION { FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_gender + "> ?gender . } } UNION { FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
+                "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x " + strUri(Vocabulary.p_p_username) + " ?username . } } UNION { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_gender + "> ?gender . } } UNION { ?x a " + strUri(Vocabulary.c_Person) + " . FILTER NOT EXISTS { ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } } }";
         final QueryHolder holder = sut.parseQuery(soqlQuery);
         assertEquals(expectedSparqlQuery, holder.getQuery());
         assertEquals(5, holder.getParameters().size());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false,false", "true,false", "false,true", "true,true"})
+    void parseQueryAppliesAndBeforeOrWithNegatedPredicates(boolean negateFirst, boolean negateSecond) {
+        final String usernamePattern = "?x " + strUri(Vocabulary.p_p_username) + " ?username . ";
+        final String genderPattern = "?x " + strUri(Vocabulary.p_p_gender) + " ?gender . ";
+        final String agePattern = "?x " + strUri(Vocabulary.p_p_age) + " ?pAge . FILTER (?pAge > ?age) ";
+        final String soql = "SELECT p FROM Person p WHERE " + (negateFirst ? "NOT " : "") +
+                "p.username = :username OR " + (negateSecond ? "NOT " : "") +
+                "p.gender = :gender AND p.age > :age";
+        final String firstBranch = negateFirst ? "?x a " + strUri(Vocabulary.c_Person) +
+                " . FILTER NOT EXISTS { " + usernamePattern + "} " : usernamePattern;
+        final String secondBranch = negateSecond ? agePattern + "FILTER NOT EXISTS { " + genderPattern + "} " :
+                genderPattern + agePattern;
+        final String expected = "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) +
+                " . { " + firstBranch + "} UNION { " + secondBranch + "} }";
+        parseAndAssertEquality(expected, soql);
+    }
+
+    @Test
+    void parseQueryKeepsFiltersInTheirRespectiveDisjunctionBranches() {
+        final String soql = "SELECT p FROM Person p WHERE p.age > :lower AND p.age < :upper " +
+                "OR p.username LIKE :pattern AND p.gender = :gender";
+        final String expected = "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { " +
+                "?x " + strUri(Vocabulary.p_p_age) + " ?pAge . " +
+                "FILTER (?pAge > ?lower && ?pAge < ?upper) } UNION { " +
+                "?x " + strUri(Vocabulary.p_p_username) + " ?pUsername . " +
+                "?x " + strUri(Vocabulary.p_p_gender) + " ?gender . " +
+                "FILTER (REGEX(?pUsername, ?pattern)) } }";
+        parseAndAssertEquality(expected, soql);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"AND", "OR"})
+    void parseQueryPreservesRepeatedNestedPaths(String operator) {
+        final String soql = "SELECT p FROM Person p WHERE p.phone.number > :lower " + operator +
+                " p.phone.number < :upper";
+        final String path = "?x " + strUri(Vocabulary.p_p_hasPhone) + " ?phone . " +
+                "?phone " + strUri(Vocabulary.p_p_phoneNumber) + " ?pPhoneNumber . ";
+        final String body = path + "FILTER (?pPhoneNumber > ?lower " + (operator.equals("AND") ? "&&" : "||") +
+                " ?pPhoneNumber < ?upper) ";
+        parseAndAssertEquality("SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . " + body + "}", soql);
+    }
+
+    @Test
+    void parseQueryPreservesSharedNavigationPrefixInEachDisjunctionBranch() {
+        final String soql = "SELECT p FROM Person p WHERE p.phone.number = :number OR p.phone.brand = :brand";
+        final String prefix = "?x " + strUri(Vocabulary.p_p_hasPhone) + " ?phone . ";
+        final String expected = "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . { " +
+                prefix + "?phone " + strUri(Vocabulary.p_p_phoneNumber) + " ?number . } UNION { " +
+                prefix + "?phone " + strUri(Vocabulary.p_p_phoneBrand) + " ?brand . } }";
+        parseAndAssertEquality(expected, soql);
+    }
+
+    @Test
+    void parseQueryCombinesProjectionOrderingAndDisjunction() {
+        final String soql = "SELECT p.username FROM Person p WHERE p.age > :age OR p.gender = :gender " +
+                "ORDER BY p.username";
+        final String expected = "SELECT ?username WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . " +
+                "?x " + strUri(Vocabulary.p_p_username) + " ?username . { " +
+                "?x " + strUri(Vocabulary.p_p_age) + " ?pAge . FILTER (?pAge > ?age) } UNION { " +
+                "?x " + strUri(Vocabulary.p_p_gender) + " ?gender . } } ORDER BY ASC(?username)";
+        parseAndAssertEquality(expected, soql);
+    }
+
+    @Test
+    void parseQueryCombinesAggregateGroupingAndDisjunction() {
+        final String soql = "SELECT COUNT(p) FROM Person p WHERE p.age > :age OR p.username = :username " +
+                "GROUP BY p.gender";
+        final String expected = "SELECT (COUNT(?x) AS ?count) WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . " +
+                "?x " + strUri(Vocabulary.p_p_gender) + " ?gender . { " +
+                "?x " + strUri(Vocabulary.p_p_age) + " ?pAge . FILTER (?pAge > ?age) } UNION { " +
+                "?x " + strUri(Vocabulary.p_p_username) + " ?username . } } GROUP BY ?gender";
+        parseAndAssertEquality(expected, soql);
+    }
+
+    @Test
+    void parseQueryCombinesNestedJoinsAndNegation() {
+        final String soql = "SELECT g FROM OWLClassG g JOIN g.owlClassH h JOIN h.owlClassA a " +
+                "WHERE h.name = :name AND NOT a.stringAttribute = :excluded";
+        final String expected = "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_OwlClassG) + " . " +
+                "?x " + strUri(Vocabulary.p_g_hasH) + " ?h . " +
+                "?h " + strUri(Vocabulary.p_h_hasA) + " ?a . " +
+                "?h " + strUri(RDFS.LABEL) + " ?name . FILTER NOT EXISTS { " +
+                "?a " + strUri(Vocabulary.p_a_stringAttribute) + " ?excluded . } }";
+        parseAndAssertEquality(expected, soql);
     }
 
     @Test
@@ -1076,9 +1341,9 @@ public class SoqlQueryParserTest {
     void parseQuerySupportsOrderingByNestedAttributeWhenSelectingNestedEntity() {
         final String soql = "SELECT p.phone FROM Person p ORDER BY p.phone.number";
         final String expectedSparql = "SELECT ?phone WHERE { " +
+                "?x a " + strUri(Vocabulary.c_Person) + " . " +
                 "?x " + strUri(Vocabulary.p_p_hasPhone) + " ?phone . " +
-                "?phone " + strUri(Vocabulary.p_p_phoneNumber) + " ?phoneNumber . " +
-                "?x a " + strUri(Vocabulary.c_Person) + " . } ORDER BY ASC(?phoneNumber)";
+                "?phone " + strUri(Vocabulary.p_p_phoneNumber) + " ?phoneNumber . } ORDER BY ASC(?phoneNumber)";
         parseAndAssertEquality(expectedSparql, soql);
     }
 
@@ -1156,5 +1421,99 @@ public class SoqlQueryParserTest {
         final String soql = "SELECT p FROM Person p WHERE REGEX(p.username, '.*@example\\\\.(com|org)', 'i')";
         final String expectedSparql = "SELECT ?x WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . ?x " + strUri(Vocabulary.p_p_username) + " ?pUsername . FILTER (REGEX(?pUsername, '.*@example\\\\.(com|org)', 'i')) }";
         parseAndAssertEquality(expectedSparql, soql);
+    }
+
+    @Test
+    void parseQuerySupportsUsingDefaultGraph() {
+        final String soql = "SELECT p FROM Person p USING <http://example.org/people>";
+        final String expectedSparql = "SELECT ?x FROM <http://example.org/people> WHERE { ?x a " + strUri(
+                Vocabulary.c_Person) + " . }";
+        parseAndAssertEquality(expectedSparql, soql);
+    }
+
+    @Test
+    void parseQuerySupportsUsingNamedGraph() {
+        final String soql = "SELECT p FROM Person p USING NAMED <http://example.org/people>";
+        final String expectedSparql = "SELECT ?x FROM NAMED <http://example.org/people> WHERE { ?x a " + strUri(
+                Vocabulary.c_Person) + " . }";
+        parseAndAssertEquality(expectedSparql, soql);
+    }
+
+    @Test
+    void parseQuerySupportsMultipleUsingAndUsingNamedGraphs() {
+        final String soql =
+                "SELECT p FROM Person p USING <http://example.org/g1> USING <http://example.org/g2> USING NAMED <http://example.org/g3>";
+        final String expectedSparql =
+                "SELECT ?x FROM <http://example.org/g1> FROM <http://example.org/g2> FROM NAMED <http://example.org/g3> WHERE { ?x a " +
+                        strUri(Vocabulary.c_Person) + " . }";
+        parseAndAssertEquality(expectedSparql, soql);
+    }
+
+    @Test
+    void parseQuerySupportsUsingGraphWithWhereAndOrderBy() {
+        final String soql =
+                "SELECT p FROM Person p USING <http://example.org/people> WHERE p.age > :age ORDER BY p.age DESC";
+        final String expectedSparql =
+                "SELECT ?x FROM <http://example.org/people> WHERE { ?x a " + strUri(Vocabulary.c_Person) +
+                        " . ?x <" + Vocabulary.p_p_age + "> ?pAge . FILTER (?pAge > ?age) } ORDER BY DESC(?pAge) ";
+        parseAndAssertEquality(expectedSparql, soql);
+    }
+
+    @Test
+    void parseQuerySupportsUsingDefaultGraphVariable() {
+        final String soql = "SELECT p FROM Person p USING :graph";
+        final String expectedSparql = "SELECT ?x FROM ?graph WHERE { ?x a " + strUri(
+                Vocabulary.c_Person) + " . }";
+        parseAndAssertEquality(expectedSparql, soql);
+    }
+
+    @Test
+    void parseQuerySupportsUsingNamedGraphVariable() {
+        final String soql = "SELECT p FROM Person p USING NAMED :graph";
+        final String expectedSparql = "SELECT ?x FROM NAMED ?graph WHERE { ?x a " + strUri(
+                Vocabulary.c_Person) + " . }";
+        parseAndAssertEquality(expectedSparql, soql);
+    }
+
+    @Test
+    void parseQuerySupportsUsingGraphInAskQuery() {
+        final String soql = "ASK FROM Person p USING <http://example.org/people> WHERE p.username = :uname";
+        final String expectedSparql =
+                "ASK FROM <http://example.org/people> WHERE { ?x a " + strUri(Vocabulary.c_Person) +
+                        " . ?x " + strUri(Vocabulary.p_p_username) + " ?uname . }";
+        parseAndAssertEquality(expectedSparql, soql);
+    }
+
+    @Test
+    void parseQueryHandlesLessThanAndGreaterThan() {
+        final String soql = "ASK FROM Person p WHERE p.age < :min OR p.age > :max";
+        final String expectedSparql = "ASK WHERE { ?x a " + strUri(Vocabulary.c_Person) + " . ?x " + strUri(
+                Vocabulary.p_p_age) + " ?pAge . FILTER (?pAge < ?min || ?pAge > ?max) }";
+        parseAndAssertEquality(expectedSparql, soql);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "p.age > :a OR p.age < :b;AGE_BGP FILTER (?pAge > ?a || ?pAge < ?b)",
+            "p.age > :a OR p.age < :b OR p.age = 5;AGE_BGP FILTER (?pAge > ?a || ?pAge < ?b || ?pAge = 5)",
+            "p.age > :a AND (p.age < :b OR p.age > :c);AGE_BGP FILTER (?pAge > ?a && (?pAge < ?b || ?pAge > ?c))",
+            "(p.age < :b OR p.age > :c) AND p.age > :a;AGE_BGP FILTER ((?pAge < ?b || ?pAge > ?c) && ?pAge > ?a)",
+            "(p.age > :a AND p.age < :b) OR p.age > :c;AGE_BGP FILTER ((?pAge > ?a && ?pAge < ?b) || ?pAge > ?c)",
+            "(p.age < :a OR p.age > :b) AND (p.age < :c OR p.age > :d);AGE_BGP FILTER ((?pAge < ?a || ?pAge > ?b) && (?pAge < ?c || ?pAge > ?d))",
+            "NOT (p.age < :a OR p.age > :b);FILTER NOT EXISTS { AGE_BGP FILTER (?pAge < ?a || ?pAge > ?b) }",
+            "GRAPH :g (p.age < :a OR p.age > :b);GRAPH ?g { AGE_BGP FILTER (?pAge < ?a || ?pAge > ?b) }",
+            "p.age > :a OR p.username = :u;{ AGE_BGP FILTER (?pAge > ?a) } UNION { USERNAME_BGP }",
+            "p.age > :a OR NOT p.age < :b;{ AGE_BGP FILTER (?pAge > ?a) } UNION { ROOT FILTER NOT EXISTS { AGE_BGP FILTER (?pAge < ?b) } }",
+            "p.age > :a OR GRAPH :g (p.age < :b);{ AGE_BGP FILTER (?pAge > ?a) } UNION { GRAPH ?g { AGE_BGP FILTER (?pAge < ?b) } }",
+            "p.age > :a OR (p.age < :b AND p.username = :u);{ AGE_BGP FILTER (?pAge > ?a) } UNION { AGE_BGP USERNAME_BGP FILTER (?pAge < ?b) }"
+    }, delimiter = ';')
+    void parseQueryFoldsDisjunctionOfFiltersOverSharedPatterns(String condition, String expectedBody) {
+        final String root = "?x a " + strUri(Vocabulary.c_Person) + " . ";
+        final String age = "?x " + strUri(Vocabulary.p_p_age) + " ?pAge . ";
+        final String username = "?x " + strUri(Vocabulary.p_p_username) + " ?u . ";
+        parseAndAssertEquality("SELECT ?x WHERE { " + root + expectedBody.replace("ROOT ", root)
+                                                                         .replace("AGE_BGP ", age)
+                                                                         .replace("USERNAME_BGP ", username) + " }",
+                "SELECT p FROM Person p WHERE " + condition);
     }
 }

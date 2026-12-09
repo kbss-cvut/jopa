@@ -17,6 +17,7 @@
  */
 package cz.cvut.kbss.jopa.query.soql;
 
+import cz.cvut.kbss.jopa.exception.SoqlException;
 import cz.cvut.kbss.jopa.model.MetamodelImpl;
 import cz.cvut.kbss.jopa.query.QueryHolder;
 import cz.cvut.kbss.jopa.query.QueryParameter;
@@ -24,10 +25,12 @@ import cz.cvut.kbss.jopa.query.QueryParser;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
-import org.antlr.v4.runtime.tree.ParseTree;
-import org.antlr.v4.runtime.tree.ParseTreeWalker;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class SoqlQueryParser implements QueryParser {
+
+    private static final Logger LOG = LoggerFactory.getLogger(SoqlQueryParser.class);
 
     private final QueryParser sparqlParser;
     private final MetamodelImpl metamodel;
@@ -45,14 +48,16 @@ public class SoqlQueryParser implements QueryParser {
         final CommonTokenStream tokens = new CommonTokenStream(lexer);
         SoqlParser parser = new SoqlParser(tokens);
 
-        final ParseTree tree = parser.querySentence();
-        final SoqlQueryListener listener = new SoqlQueryListener(this.metamodel);
-
-        final ParseTreeWalker walker = new ParseTreeWalker();
-        walker.walk(listener, tree);
-
-        final QueryHolder result = sparqlParser.parseQuery(listener.getSparqlQuery());
-        for (String patternVar: listener.getLikePatternParameterNames()) {
+        final SoqlParser.QuerySentenceContext sentence = parser.querySentence();
+        if (parser.getNumberOfSyntaxErrors() > 0) {
+            throw new SoqlException("Unable to parse SOQL query.");
+        }
+        final SoqlQuery syntax = new SoqlAstBuilder().build(sentence);
+        final SoqlQueryModel model = new SoqlQueryResolver(metamodel).resolve(syntax);
+        final String sparql = new SoqlSparqlTranslator(model).translate();
+        LOG.trace("Translated SOQL query '{}' to SPARQL '{}'.", query, sparql);
+        final QueryHolder result = sparqlParser.parseQuery(sparql);
+        for (String patternVar: model.likePatternParameters()) {
             if (result.hasParameter(patternVar)) {
                 ((QueryParameter<?>) result.getParameter(patternVar)).markAsLikePattern();
             }

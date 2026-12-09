@@ -48,6 +48,16 @@ public class SoqlConstants {
     public static final String JOIN = "JOIN";
 
     /**
+     * {@code NAMED} keyword.
+     */
+    public static final String NAMED = "NAMED";
+
+    /**
+     * {@code USING} keyword.
+     */
+    public static final String USING = "USING";
+
+    /**
      * {@code WHERE} keyword.
      */
     public static final String WHERE = "WHERE";
@@ -86,6 +96,17 @@ public class SoqlConstants {
      * {@code DESC} keyword.
      */
     public static final String DESC = "DESC";
+
+    /**
+     * {@code GRAPH} keyword.
+     */
+    public static final String GRAPH = "GRAPH";
+
+    public static final String OPTIONAL = "OPTIONAL";
+
+    public static final String SERVICE = "SERVICE";
+
+    public static final String SILENT = "SILENT";
 
     /**
      * SPARQL shortcut for {@code rdf:type} - {@code a}.
